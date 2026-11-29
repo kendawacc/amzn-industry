@@ -1,0 +1,202 @@
+<div class="a-box-group a-spacing-large a-spacing-top-medium">
+    <div class="a-box a-first a-box-title">
+        <div class="a-box-inner">
+            <div class="a-row a-grid-vertical-align a-grid-center">
+                <div class="a-column a-span8">
+                    <ul class="a-unordered-list a-nostyle a-horizontal">
+                        <li>
+                            <span class="a-list-item">
+                                <span class="a-size-large section-title a-text-bold">Container History</span>
+                                <span class="help">
+                                    <span class="a-declarative" data-action="a-popover" data-a-popover="{&quot;max-width&quot;:&quot;70%&quot;,&quot;closeButton&quot;:&quot;false&quot;,&quot;position&quot;:&quot;triggerRight&quot;,&quot;url&quot;:&quot;/s/help?i=container-history&quot;}">
+                                        <i class="s-icon s-icon-info"></i>
+                                    </span>
+                                </span>
+                            </span>
+                        </li>
+                    </ul>
+                </div>
+                <div class="a-column a-span4 a-text-right filter a-span-last">
+                    <span class="filters-popover">
+                        <span class="a-declarative" data-action="a-popover" data-a-popover="{&quot;max-width&quot;:&quot;70%&quot;,&quot;closeButton&quot;:&quot;true&quot;,&quot;name&quot;:&quot;filters-container-history-popover&quot;,&quot;activate&quot;:&quot;onclick&quot;,&quot;header&quot;:&quot;Advanced Filters&quot;,&quot;position&quot;:&quot;triggerBottom&quot;}">
+                            <i class="p-icon">&nbsp;</i>
+                        </span>
+                    </span>
+                    <div class="a-popover-preload" id="a-popover-filters-container-history-popover">
+                        <div class="a-box a-last advanced-filters">
+                            <div class="a-box-inner">
+                                <table class="a-keyvalue a-horizontal-stripes a-search">
+                                    <tbody>
+                                        <tr data-col="container-history-move-date">
+                                            <th>Move Date</th>
+                                            <td>
+                                                <div class="filters-date-range dataTables_date_filter a-search">
+                                                    <i class="a-icon a-icon-calendar a-icon-small"/>
+                                                    <label>
+                                                        <input class="from" type="text"/>
+                                                    </label>
+                                                    <label>
+                                                        <input class="to" type="text"/>
+                                                    </label>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr data-col="container-history-action">
+                                            <th>Action</th>
+                                            <td>
+                                                <div class="filters-select">
+                                                    <select class="a-input-text">
+                                                        <option value=""/>
+                                                    </select>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr data-col="container-history-moved-by">
+                                            <th>Moved By</th>
+                                            <td>
+                                                <div class="filters-input">
+                                                    <label>
+                                                        <input type="text"/>
+                                                    </label>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr data-col="container-history-old-container">
+                                            <th>Old Container</th>
+                                            <td>
+                                                <div class="filters-input">
+                                                    <label>
+                                                        <input type="text"/>
+                                                    </label>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr data-col="container-history-new-container">
+                                            <th>New Container</th>
+                                            <td>
+                                                <div class="filters-input">
+                                                    <label>
+                                                        <input type="text"/>
+                                                    </label>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr data-col="container-history-requested-by-client">
+                                            <th>Requested By Client</th>
+                                            <td>
+                                                <div class="filters-input">
+                                                    <label>
+                                                        <input type="text"/>
+                                                    </label>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="a-box a-last">
+        <div class="a-box-inner">
+            <table id="table-container-history" data-sort-col="0" class="a-bordered a-horizontal-stripes">
+                <thead>
+                    <tr>
+                        <th id="container-history-move-date">Move Date</th>
+                        <th id="container-history-action">Action</th>
+                        <th id="container-history-moved-by">Moved By</th>
+                        <th id="container-history-old-container">Old Container</th>
+                        <th id="container-history-new-container">New Container</th>
+                        <th id="container-history-requested-by-client">Requested By Client</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr data-millis="336742019" data-row-id="2026-11-22T09:26:01.000Z">
+                        <td>2026-11-22 03:26:01 CST</td>
+                        <td>
+                            <a>moved</a>
+                        </td>
+                        <td>
+                            <a href="/JWY3/results?s=fabigutt">fabigutt</a>
+                        </td>
+                        <td>
+                            <a class="a-link-normal" href="/JWY3/results?s=P-1-B277E195">P-1-B277E195</a>
+                        </td>
+                        <td>
+                            <a class="a-link-normal" href="/JWY3/results?s=P-1-A100B128">P-1-A100B128</a>
+                        </td>
+                        <td>FCPickCompleteService</td>
+                    </tr>
+                    <tr data-millis="392003019" data-row-id="2026-11-21T18:05:00.000Z">
+                        <td>2026-11-21 12:05:00 CST</td>
+                        <td>
+                            <a>moved</a>
+                        </td>
+                        <td>
+                            <a href="/JWY3/results?s=deorbale">deorbale</a>
+                        </td>
+                        <td>
+                            <a class="a-link-normal" href="/JWY3/results?s=pc99deorbale">pc99deorbale</a>
+                        </td>
+                        <td>
+                            <a class="a-link-normal" href="/JWY3/results?s=P-1-B277E195">P-1-B277E195</a>
+                        </td>
+                        <td>StowPro</td>
+                    </tr>
+                    <tr data-millis="392166019" data-row-id="2026-11-21T18:02:17.000Z">
+                        <td>2026-11-21 12:02:17 CST</td>
+                        <td>
+                            <a>moved</a>
+                        </td>
+                        <td>
+                            <a href="/JWY3/results?s=deorbale">deorbale</a>
+                        </td>
+                        <td>
+                            <a class="a-link-normal" href="/JWY3/results?s=dz-P-IBStowBuffer-14">dz-P-IBStowBuffer-14</a>
+                        </td>
+                        <td>
+                            <a class="a-link-normal" href="/JWY3/results?s=pc99deorbale">pc99deorbale</a>
+                        </td>
+                        <td>StowPro</td>
+                    </tr>
+                    <tr data-millis="395822019" data-row-id="2026-11-21T17:01:21.000Z">
+                        <td>2026-11-21 11:01:21 CST</td>
+                        <td>
+                            <a>moved</a>
+                        </td>
+                        <td>
+                            <a href="/JWY3/results?s=impepaol">impepaol</a>
+                        </td>
+                        <td>
+                            <a class="a-link-normal" href="/JWY3/results?s=pcidrtimpepaol">pcidrtimpepaol</a>
+                        </td>
+                        <td>
+                            <a class="a-link-normal" href="/JWY3/results?s=dz-P-IBStowBuffer-14">dz-P-IBStowBuffer-14</a>
+                        </td>
+                        <td>IDRT</td>
+                    </tr>
+                    <tr data-millis="395879019" data-row-id="2026-11-21T17:00:24.000Z">
+                        <td>2026-11-21 11:00:24 CST</td>
+                        <td>
+                            <a>moved</a>
+                        </td>
+                        <td>
+                            <a href="/JWY3/results?s=impepaol">impepaol</a>
+                        </td>
+                        <td>
+                            <a class="a-link-normal" href="/JWY3/results?s=ws-rcv-preditor">ws-rcv-preditor</a>
+                        </td>
+                        <td>
+                            <a class="a-link-normal" href="/JWY3/results?s=pcidrtimpepaol">pcidrtimpepaol</a>
+                        </td>
+                        <td>IDRT</td>
+                    </tr>
+                </tbody>
+            </table>
+            <div class="pagination-token" style="visibility: hidden">true</div>
+        </div>
+    </div>
+</div>
