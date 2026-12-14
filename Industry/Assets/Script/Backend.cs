@@ -57953,7 +57953,8 @@ public class Backend : MonoBehaviour
                     .GetComponent<ScrollRect>()
                     .verticalScrollbar
                     .onValueChanged
-                    .AddListener(async (value) =>
+                    .AddListener(
+                    async (value) =>
                     {
                         float Float
                         = value;
@@ -58239,9 +58240,17 @@ public class Backend : MonoBehaviour
             }
 
             {
-                aisleList.GetComponent<ScrollRect>().horizontalScrollbar.onValueChanged.AddListener(value =>
+                aisleList
+                .GetComponent
+                <ScrollRect>()
+                .horizontalScrollbar
+                .onValueChanged
+                .AddListener(value =>
                 {
-                    if (value >= 1f && !aisleView.Is3D) LoadAisleList().Forget();
+                    if (value >= 1f 
+                    && !aisleView.Is3D) 
+                    LoadAisleList()
+                    .Forget();
                 });
 
                 aisleList
@@ -60407,8 +60416,75 @@ public class Backend : MonoBehaviour
                         }
                     }
 
-                    // here
                     {
+                        Canvas
+                        .transform.Find("Widget[Object]")
+                        .transform.Find("Panel[Object]")
+                        .transform.Find("Accessibility[Object]")
+                        .transform.Find("List[Object]")
+                        .transform.Find("Panel[Object]")
+                        .transform.Find("Operations[Object]")
+                        .transform.Find("Manage[Object]")
+                        .transform.Find("Aisle[Object]")
+                        .transform.Find("Bin[Object]")
+                        .transform.Find("Content[Object]")
+                        .transform.Find("List[Scroll-View]")
+                        .GetComponent
+                        <ScrollRect>()
+                        .content
+                        .transform.Find("Act[Object]")
+                        .transform.Find("List[Scroll-View]")
+                        .GetComponent<ScrollRect>()
+                        .horizontalScrollbar
+                        .onValueChanged
+                        .AddListener(
+                        async (value) =>
+                        {
+                            float Float
+                            = value;
+
+                            bool Boolean
+                            = Float
+                            >= 1f;
+
+                            switch (Boolean)
+                            {
+                                case true:
+                                {
+                                    ScrollView ScrollView
+                                    = Canvas
+                                    .transform.Find("Widget[Object]")
+                                    .transform.Find("Panel[Object]")
+                                    .transform.Find("Accessibility[Object]")
+                                    .transform.Find("List[Object]")
+                                    .transform.Find("Panel[Object]")
+                                    .transform.Find("Operations[Object]")
+                                    .transform.Find("Manage[Object]")
+                                    .transform.Find("Aisle[Object]")
+                                    .transform.Find("Bin[Object]")
+                                    .transform.Find("Content[Object]")
+                                    .transform.Find("List[Scroll-View]")
+                                    .GetComponent
+                                    <ScrollRect>()
+                                    .content
+                                    .transform.Find("Act[Object]")
+                                    .transform.Find("List[Scroll-View]")
+                                    .GetComponent
+                                    <ScrollView>();
+
+                                    {
+                                        await 
+                                        ScrollView
+                                        .Bind(
+                                        ScrollView
+                                        .Direction
+                                        .Down);
+                                    }
+                                }
+                                break;
+                            }
+                        });
+
                         Canvas
                         .transform.Find("Widget[Object]")
                         .transform.Find("Panel[Object]")
@@ -60512,6 +60588,9 @@ public class Backend : MonoBehaviour
                                         .transform
                                         .SetSiblingIndex
                                         (Index);
+
+                                        Transform
+                                        .SetAsLastSibling();
                                     }
 
                                     {
@@ -60718,9 +60797,55 @@ public class Backend : MonoBehaviour
                         .transform.Find("Audit[Button]")
                         .GetComponent<Button>()
                         .onClick
-                        .AddListener(() =>
+                        .AddListener(
+                        async() =>
                         {
-                            // fix this later
+                            {
+                                Transform Transform
+                                = Canvas
+                                .transform.Find("Widget[Object]")
+                                .transform.Find("Panel[Object]")
+                                .transform.Find("Accessibility[Object]")
+                                .transform.Find("List[Object]")
+                                .transform.Find("Panel[Object]")
+                                .transform.Find("Operations[Object]")
+                                .transform.Find("Manage[Object]")
+                                .transform.Find("Aisle[Object]")
+                                .transform.Find("Bin[Object]")
+                                .transform.Find("Content[Object]")
+                                .transform.Find("List[Scroll-View]")
+                                .GetComponent
+                                <ScrollRect>()
+                                .content
+                                .transform.Find
+                                ("Options[Object]")
+                                .transform;
+
+                                foreach (Transform _Transform
+                                in Transform)
+                                {
+                                    _Transform
+                                    .gameObject
+                                    .SetActive(false);
+                                }
+
+                                Transform.Find
+                                ("Progress[Object]")
+                                .gameObject
+                                .SetActive(true);
+                            }
+
+                            {
+                                Widget_Panel_Accessibility_Panel_Operations_Manage_Aisle_Bin_Cancellation
+                                = true;
+
+                                await Widget_Panel_Accessibility_Panel_Operations_Manage_Aisle_Bin_Task(
+                                new JObject 
+                                { 
+                                    ["Event"] 
+                                    = "Audit" 
+                                });
+                            }
                         });
 
                         Canvas
@@ -60783,10 +60908,6 @@ public class Backend : MonoBehaviour
                                     .gameObject
                                     .SetActive(true);
                                 }
-                            }
-
-                            {
-                                // fix this later
                             }
                         });
                     }
@@ -62166,6 +62287,1063 @@ public class Backend : MonoBehaviour
         }
     }
 
+    // ---- 3D aisle view, merged from AisleView.cs and AisleRack.cs ----
+
+    // Sizes and positions of the aisle models. The models themselves come from
+    // the .blend files in Assets/Model/Aisle, so keep these in step with them.
+    // A bin's place comes from its address, as in A100: level A, position 100.
+    private static class AisleRack
+    {
+        public const int Columns = 4;
+        public const int Rows = 3;
+        public const int Capacity = Columns * Rows;
+        // Levels A to K. A bin with a later letter goes on K, the top.
+        public const int Levels = 11;
+        // The floor overview's rack stops growing at this many sections long,
+        // and one section tall. Past that, neighbouring bins share a spot.
+        public const int OverviewSections = 2;
+        // Unity units are metres. Each address has one 40 x 48 inch footprint,
+        // with the 40 inch edge facing the aisle and the runners going inwards.
+        const float PalletWidth = 40 * .0254f;
+        const float PalletDepth = 48 * .0254f;
+        const float HalfDepth = PalletDepth / 2;
+        const float Upright = .09f;
+        const float BeamHeight = .126f;
+        const float Base = .16f;
+        const float Pitch = PalletWidth + .30f;
+        const float Level = 1.52f;
+        const float Height = Base + Rows * Level + .14f;
+        public const float LevelHeight = Level;
+        public const float RackWidth = Columns * Pitch + Upright + .018f;
+        public const float CameraDistance = HalfDepth + 1.65f;
+        public const float Spacing = PalletDepth + 3.3f;
+        public const float LabelWidth = Pitch - .18f;
+        public static readonly Bounds AisleBounds = new Bounds(new Vector3(0, Height / 2, 0),
+            new Vector3(PalletDepth, Height, RackWidth));
+        // The aisle sign floats this far above the top of the rack.
+        public const float SignGap = 2.95f;
+        public static readonly Vector3 BinLabel = new Vector3(0, .04f, -HalfDepth);
+        public static readonly Vector3 PalletBase = Vector3.down * (Level / 2 - BeamHeight / 2);
+
+        static Color Rgb(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
+
+        // A bin's button keeps this color. Problems are shown by other marks.
+        public static Color32 BinColor(string key)
+        {
+            return key[0] switch
+            {
+                'A' => Rgb(0xD1FFCD),
+                'B' => Rgb(0xF1CDFF),
+                'C' => Rgb(0xFEFFCD),
+                'D' => Rgb(0xCDFCFF),
+                'F' => Rgb(0xFFD0CD),
+                'G' => Rgb(0xCDF4FF),
+                'H' => Rgb(0xFFCDE9),
+                'J' => Rgb(0xE0D3CA),
+                'K' => Rgb(0xCDDFFF),
+                _ => Color.white
+            };
+        }
+
+        public static readonly Vector3 BinSize = new Vector3(Pitch - Upright, Level - BeamHeight, PalletDepth);
+
+        // The middle of a bin in a rack section, by column from the left and
+        // level from the bottom.
+        public static Vector3 BinCenter(int column, int level) =>
+            new Vector3((column - (Columns - 1) * .5f) * Pitch, Base + (level + .5f) * Level, 0);
+
+        // An address is its level letter, then its position number. Levels are
+        // fixed: A is the bottom (0), then B, C ... up to K at the top.
+        public static int LevelOf(string key)
+        {
+            char letter = key.Length > 0 ? char.ToUpperInvariant(key[0]) : 'A';
+            return letter >= 'A' && letter <= 'Z' ? Mathf.Min(letter - 'A', Levels - 1) : 0;
+        }
+
+        public static string PositionOf(string key) => key.Substring(FirstDigit(key));
+
+        // A rack section holds Rows levels, so taller aisles stack sections. The
+        // top one sits lower when needed, sharing a level with the one below, so
+        // the rack ends at the highest level in use.
+        public static float Top(int levels) => Height + (Mathf.Max(levels, Rows) - Rows) * Level;
+
+        public static int Stacks(int levels) => (Mathf.Max(levels, Rows) + Rows - 1) / Rows;
+        public static int SectionBase(int stack, int levels) => Mathf.Min(stack * Rows, Mathf.Max(levels, Rows) - Rows);
+        public static int SectionOf(int level, int levels) => Mathf.Min(level / Rows, Stacks(levels) - 1);
+
+        // Whether a bin center, in a section's space, is one of its bins.
+        public static bool Holds(Vector3 bin) =>
+            Mathf.Abs(bin.x) < Columns * Pitch / 2 && bin.y > Base && bin.y < Base + Rows * Level;
+
+        static int FirstDigit(string key)
+        {
+            int i = 0;
+            while (i < key.Length && !char.IsDigit(key[i])) i++;
+            return i;
+        }
+
+        // Position numbers in number order (100 before 1000), then any others.
+        public static int ComparePositions(string a, string b)
+        {
+            bool aNumber = long.TryParse(a, out long x), bNumber = long.TryParse(b, out long y);
+            int order = aNumber && bNumber ? x.CompareTo(y) : aNumber == bNumber ? 0 : aNumber ? -1 : 1;
+            return order != 0 ? order : string.CompareOrdinal(a, b);
+        }
+
+        // The selection tint sits in front of the pallet so it doesn't cover the
+        // rack lines.
+        public static readonly Vector3 ProjectionOffset = Vector3.back * (HalfDepth + .02f);
+
+        // The rack members around a bin, in its rack section's space: the two
+        // uprights and the load beams above and below, as center and half size.
+        public static Vector4 Surround(Vector3 bin) => new Vector4(bin.x, bin.y,
+            (Pitch + Upright) / 2 + .01f, (Level + BeamHeight) / 2 + .01f);
+
+        // An empty slot in the shader's list, which matches no position.
+        public static readonly Vector4 NoSurround = new Vector4(0, 0, -1, -1);
+    }
+
+    // The 3D aisle view: racks, bins and pallets from the Aisle Addressables
+    // models, with its own camera, pan, zoom and taps. Backend creates it in Audit
+    // and runs it from LateUpdate.
+    private sealed class AisleView
+    {
+        readonly RectTransform root;
+        readonly Camera viewCamera;
+        readonly Transform world;
+        readonly Button aisleButton, binButton, backButton;
+        readonly Toggle mode3D, mode2D;
+        readonly CanvasGroup list;
+        readonly GameObject widget, floorMenu;
+        bool active = true, disposed;
+        bool Gone => disposed || !root;
+
+        public const int AislesPerPage = 6;
+        public bool Is3D => mode3D.isOn;
+        public Func<string, string, int, UniTask<string[]>> RequestPage;
+        // Whether a problem is with the bin itself or with the pallet in it.
+        public enum Problem { None, Bin, Pallet }
+        public Func<string, string, string, Problem> GetBinProblem;
+        public event Action ListRequested;
+        public event Action<string, string, string> BinSelected;
+
+        // A lane owns its racks and pallet positions for the lifetime of the floor.
+        // Moving the camera never changes which model represents a location.
+        sealed class Lane
+        {
+            public Transform root;
+            public RectTransform button;
+            // The full rack, shown while the aisle is open, and the floor
+            // overview's capped rack, shown the rest of the time.
+            public Transform detail, overview;
+            // Rack sections by place: x along the aisle, y stacked up the levels.
+            public readonly Dictionary<Vector2Int, Transform> banks = new Dictionary<Vector2Int, Transform>();
+            public readonly List<Transform> bins = new List<Transform>();
+            public readonly HashSet<string> keys = new HashSet<string>();
+            // Each bin's column and level in the full rack.
+            public readonly Dictionary<Transform, Vector2Int> cells = new Dictionary<Transform, Vector2Int>();
+            public readonly List<Transform> overviewBanks = new List<Transform>();
+            public readonly List<Transform> overviewSpots = new List<Transform>();
+            public int offset, across, columns, levels = AisleRack.Rows;
+            public bool more = true, open, overviewStale = true;
+            public Transform FirstBank => banks[Vector2Int.zero];
+            public float Length => (across - 1) * AisleRack.RackWidth;
+            public float OverviewLength => Mathf.Max(0, overviewBanks.Count - 1) * AisleRack.RackWidth;
+            // How far the full rack reaches above one section.
+            public float Rise => (levels - AisleRack.Rows) * AisleRack.LevelHeight;
+        }
+
+        readonly List<Lane> lanes = new List<Lane>();
+        readonly HashSet<(string aisle, string bin)> pallets = new HashSet<(string, string)>();
+        readonly HashSet<Transform> markedBins = new HashSet<Transform>();
+        readonly Vector4[] marks = new Vector4[AisleRack.Capacity];
+        readonly List<RectTransform> binButtons = new List<RectTransform>();
+        readonly Dictionary<int, Vector2> pointers = new Dictionary<int, Vector2>();
+        TextMeshProUGUI status;
+        Button back;
+        MaterialPropertyBlock palletStyle, problemPalletStyle, projectionStyle, markedStyle, rackStyle;
+        static readonly int FocusAmount = Shader.PropertyToID("_AisleFocus");
+        static readonly int RackPlane = Shader.PropertyToID("_RackPlane");
+        static readonly int RackSpace = Shader.PropertyToID("_RackSpace");
+        Material material;
+
+        // The models are prefabs in the Accessibility.Operations.Inventory.Aisle
+        // Addressables group, loaded by address like the Dwelling module's, so a
+        // new content build changes them without a new player build. The rack
+        // prefab's material is the look of every model.
+        const string ModelAddress = "Accessibility/Operations/Inventory/Aisle/";
+        static readonly string[] ModelNames = { "Rack", "Pallet", "Pallet Position", "Selection" };
+        readonly List<AsyncOperationHandle<GameObject>> modelHandles = new List<AsyncOperationHandle<GameObject>>();
+        GameObject rackPrefab, palletPrefab, palletPositionPrefab, selectionPrefab;
+        UniTask<bool> models;
+        bool modelsReady;
+
+        Lane focus, lastFocus;
+        Transform selected;
+        string floor;
+        int generation, aisleOffset;
+        bool moreAisles, loading, dragged, failed;
+        bool Blocked => widget.activeInHierarchy || floorMenu.activeInHierarchy;
+        float LastColumn => Mathf.Max(0, lanes.Count - 1) * AisleRack.Spacing;
+        float zoom = 1, floorZoom = 1;
+        Vector2 pan, floorPan;
+
+        // The view lives on Camera[Event] and finds the scene objects it uses by
+        // path, from the aisle panel's Content[Object] and from the canvas.
+        public AisleView(Camera viewCamera, Transform canvas, Transform content)
+        {
+            this.viewCamera = viewCamera;
+            root = Find<RectTransform>(content, "Center[Object]/Camera[Event]");
+            var environment = GameObject.Find("Environment/World[Object]");
+            if (!environment) throw new InvalidOperationException("AisleView: Environment/World[Object] not found.");
+            world = environment.transform;
+            const string aisleRow = "Center[Object]/List[Scroll-View]/Viewport/Content/Template[Object]/Anchour[Object]/";
+            aisleButton = Find<Button>(content, aisleRow + "Options[Object]/Label[Button]");
+            binButton = Find<Button>(content, aisleRow + "Expand[Object]/List[Scroll-View]/Viewport/Content/Template[Object]/Label[Button]");
+            backButton = Find<Button>(canvas, "Widget[Object]/Panel[Object]/Accessibility[Object]/List[Object]/Panel[Object]/" +
+                "Operations[Object]/Manage[Object]/Aisle[Object]/Bin[Object]/Options[Object]/Back[Button]");
+            mode3D = Find<Toggle>(content, "Top[Object]/Right[Object]/List[Object]/Persp[Object]/List[Object]/3D[Toggle]");
+            mode2D = Find<Toggle>(content, "Top[Object]/Right[Object]/List[Object]/Persp[Object]/List[Object]/2D[Toggle]");
+            list = Find<CanvasGroup>(content, "Center[Object]/List[Scroll-View]");
+            widget = Find<Transform>(canvas, "Widget[Object]/Panel[Object]/Accessibility[Object]").gameObject;
+            floorMenu = Find<Transform>(content, "Top[Object]/Left[Object]/List[Object]/Options[Object]/Floor[Object]/List[Object]").gameObject;
+
+            // Taps, drags and scrolls on the view come through an EventTrigger.
+            if (!root.TryGetComponent(out EventTrigger trigger)) trigger = root.gameObject.AddComponent<EventTrigger>();
+            On(trigger, EventTriggerType.PointerDown, OnPointerDown);
+            On(trigger, EventTriggerType.PointerUp, OnPointerUp);
+            On(trigger, EventTriggerType.Drag, OnDrag);
+            On(trigger, EventTriggerType.EndDrag, OnEndDrag);
+            On(trigger, EventTriggerType.Scroll, OnScroll);
+            On(trigger, EventTriggerType.PointerClick, OnPointerClick);
+
+            for (int k = 0; k < marks.Length; k++) marks[k] = AisleRack.NoSurround;
+            palletStyle = new MaterialPropertyBlock();
+            palletStyle.SetFloat("_Pallet", 1);
+            problemPalletStyle = new MaterialPropertyBlock();
+            problemPalletStyle.SetFloat("_Pallet", 1);
+            problemPalletStyle.SetFloat("_Problem", 1);
+            projectionStyle = new MaterialPropertyBlock();
+            projectionStyle.SetFloat("_Projection", 1);
+            projectionStyle.SetFloat("_Highlighted", 1);
+            markedStyle = new MaterialPropertyBlock();
+            markedStyle.SetFloat("_Marked", 1);
+            rackStyle = new MaterialPropertyBlock();
+
+            back = CloneButton(backButton, "Back[Button]");
+            var rect = (RectTransform)back.transform;
+            rect.anchorMin = rect.anchorMax = new Vector2(0, 1);
+            rect.anchoredPosition = new Vector2(292, -565);
+            back.onClick.AddListener(ReturnToFloor);
+            status = UnityEngine.Object.Instantiate(aisleButton.transform.Find("Label[Text]").GetComponent<TextMeshProUGUI>(), root, false);
+            status.name = "Status[Text]";
+            status.rectTransform.anchorMin = status.rectTransform.anchorMax = Vector2.one * .5f;
+            status.rectTransform.anchoredPosition = Vector2.zero;
+            status.raycastTarget = false;
+            status.richText = false;
+            mode3D.onValueChanged.AddListener(SetMode);
+            SetMode(Is3D);
+            Refresh();
+        }
+
+        static T Find<T>(Transform from, string path) where T : Component
+        {
+            var found = from.Find(path);
+            if (!found || !found.TryGetComponent(out T component))
+                throw new InvalidOperationException($"AisleView: {typeof(T).Name} not found at {path}.");
+            return component;
+        }
+
+        static void On(EventTrigger trigger, EventTriggerType type, Action<PointerEventData> handler)
+        {
+            var entry = new EventTrigger.Entry { eventID = type };
+            entry.callback.AddListener(data => handler((PointerEventData)data));
+            trigger.triggers.Add(entry);
+        }
+
+        void SetMode(bool show)
+        {
+            mode3D.transform.Find("Mask[Object]").gameObject.SetActive(show);
+            mode2D.transform.Find("Mask[Object]").gameObject.SetActive(!show);
+            list.alpha = show ? 0 : 1;
+            list.interactable = list.blocksRaycasts = !show;
+            world.gameObject.SetActive(show);
+            root.gameObject.SetActive(show);
+            if (!show) ListRequested?.Invoke();
+            else if (floor != null && lanes.Count == 0 && !loading) LoadPage().Forget();
+        }
+
+        public void SetFloor(string id)
+        {
+            generation++;
+            StopFlight();
+            ClearBinButtons();
+            foreach (var lane in lanes)
+            {
+                UnityEngine.Object.Destroy(lane.button.gameObject);
+                UnityEngine.Object.Destroy(lane.root.gameObject);
+            }
+            lanes.Clear();
+            pallets.Clear();
+            markedBins.Clear();
+            focus = lastFocus = null;
+            selected = null;
+            floor = id;
+            loading = failed = moreAisles = false;
+            aisleOffset = 0;
+            pan = Vector2.zero;
+            zoom = 1;
+            Refresh();
+            if (Is3D) LoadPage().Forget();
+            else ListRequested?.Invoke();
+        }
+
+        void AddAisles(IEnumerable<string> ids)
+        {
+            bool first = lanes.Count == 0;
+            foreach (string id in ids)
+            {
+                if (string.IsNullOrWhiteSpace(id) || lanes.Exists(l => l.root.name == id)) continue;
+                var lane = new Lane { root = new GameObject(id).transform };
+                lane.root.SetParent(world, false);
+                lane.root.localPosition = Vector3.right * (lanes.Count * AisleRack.Spacing);
+                lane.detail = Node("Detail[Object]", lane.root);
+                lane.overview = Node("Overview[Object]", lane.root);
+                ShowDetail(lane, false);
+                lane.button = Marker(aisleButton, id, () => FocusAisle(id));
+                AddSection(lane, Vector2Int.zero);
+                lanes.Add(lane);
+            }
+            if (first) pan.x = LastColumn * .5f;
+        }
+
+        // More positions extend the rack along its length, and more levels stack
+        // sections on top.
+        void AddSection(Lane lane, Vector2Int place)
+        {
+            if (lane.banks.ContainsKey(place)) return;
+            var bank = Model("Shelves[Model]", lane.detail, rackPrefab);
+            bank.SetLocalPositionAndRotation(SectionPosition(lane, place), Quaternion.Euler(0, -90, 0));
+            lane.banks.Add(place, bank);
+            lane.across = Mathf.Max(lane.across, place.x + 1);
+        }
+
+        static Transform Node(string id, Transform parent)
+        {
+            var node = new GameObject(id).transform;
+            node.SetParent(parent, false);
+            return node;
+        }
+
+        // An open aisle shows its full rack; the floor overview shows the
+        // capped one.
+        static void ShowDetail(Lane lane, bool open)
+        {
+            lane.open = open;
+            lane.detail.gameObject.SetActive(open);
+            lane.overview.gameObject.SetActive(!open);
+        }
+
+        // Rebuild changed overview racks while they are on show, once a frame.
+        void RefreshOverviews()
+        {
+            foreach (var lane in lanes)
+                if (!lane.open && lane.overviewStale) BuildOverview(lane);
+        }
+
+        // The floor overview's rack keeps its normal shape but stops growing at
+        // OverviewSections long and one section tall. When an aisle has more
+        // positions or levels, neighbouring bins share a spot. A spot shows a
+        // pallet if any of its bins has one, and orange if any has a problem.
+        void BuildOverview(Lane lane)
+        {
+            lane.overviewStale = false;
+            foreach (var spot in lane.overviewSpots) UnityEngine.Object.Destroy(spot.gameObject);
+            lane.overviewSpots.Clear();
+            int sections = Mathf.Clamp(lane.across, 1, AisleRack.OverviewSections);
+            while (lane.overviewBanks.Count < sections)
+            {
+                var bank = Model("Shelves[Model]", lane.overview, rackPrefab);
+                bank.SetLocalPositionAndRotation(
+                    new Vector3(0, 0, lane.overviewBanks.Count * AisleRack.RackWidth), Quaternion.Euler(0, -90, 0));
+                lane.overviewBanks.Add(bank);
+            }
+
+            int columns = Mathf.Max(1, lane.columns), shownColumns = Mathf.Min(columns, sections * AisleRack.Columns);
+            int levels = Mathf.Max(1, lane.levels), shownLevels = Mathf.Min(levels, AisleRack.Rows);
+            var spots = new Dictionary<Vector2Int, (bool pallet, bool palletProblem, bool marked)>();
+            foreach (var bin in lane.bins)
+            {
+                if (!lane.cells.TryGetValue(bin, out var cell)) continue;
+                var at = new Vector2Int(cell.x * shownColumns / columns, cell.y * shownLevels / levels);
+                var problem = GetBinProblem?.Invoke(floor, lane.root.name, bin.name) ?? Problem.None;
+                bool pallet = problem != Problem.Bin && pallets.Contains((lane.root.name, bin.name));
+                bool palletProblem = problem == Problem.Pallet && pallet;
+                spots.TryGetValue(at, out var state);
+                spots[at] = (state.pallet || pallet, state.palletProblem || palletProblem,
+                    state.marked || (problem != Problem.None && !palletProblem));
+            }
+
+            var marked = new List<Transform>();
+            foreach (var entry in spots)
+            {
+                var state = entry.Value;
+                var bank = lane.overviewBanks[entry.Key.x / AisleRack.Columns];
+                var spot = Model("Spot[Model]", bank, palletPositionPrefab, state.marked ? markedStyle : null);
+                spot.localPosition = AisleRack.BinCenter(entry.Key.x % AisleRack.Columns, entry.Key.y);
+                lane.overviewSpots.Add(spot);
+                if (state.marked) marked.Add(spot);
+                if (state.pallet)
+                    Model(PalletName, spot, palletPrefab, state.palletProblem ? problemPalletStyle : palletStyle)
+                        .localPosition = AisleRack.PalletBase;
+            }
+            MarkBanks(lane.overviewBanks, marked);
+        }
+
+        static Vector3 SectionPosition(Lane lane, Vector2Int place) => new Vector3(0,
+            AisleRack.SectionBase(place.y, lane.levels) * AisleRack.LevelHeight, place.x * AisleRack.RackWidth);
+
+        void AppendBins(IEnumerable<string> page)
+        {
+            int before = focus.bins.Count;
+            foreach (var key in page)
+            {
+                if (string.IsNullOrWhiteSpace(key) || !focus.keys.Add(key)) continue;
+                focus.bins.Add(Model(key, focus.FirstBank, palletPositionPrefab));
+                AddBinButton(key);
+            }
+            LayoutBins(focus);
+            for (int i = before; i < focus.bins.Count; i++)
+                if (pallets.Contains((focus.root.name, focus.bins[i].name))) ShowPallet(focus.root.name, focus.bins[i], true);
+        }
+
+        // Bins sit by address: a column for each position number in use along the
+        // aisle, and a fixed level for each letter from the bottom up, A to K, so
+        // A100 is below B100 and beside A128. The rack ends at the highest level in
+        // use. A new page can add columns in between, so every bin is placed again.
+        void LayoutBins(Lane lane)
+        {
+            var positions = new SortedSet<string>(Comparer<string>.Create(AisleRack.ComparePositions));
+            foreach (var bin in lane.bins)
+            {
+                positions.Add(AisleRack.PositionOf(bin.name));
+                lane.levels = Mathf.Max(lane.levels, AisleRack.LevelOf(bin.name) + 1);
+            }
+            var column = new Dictionary<string, int>();
+            foreach (var position in positions) column[position] = column.Count;
+            lane.columns = positions.Count;
+
+            // The sections make one rectangle, moved up as the rack gets taller.
+            int across = Mathf.Max(lane.across, (positions.Count + AisleRack.Columns - 1) / AisleRack.Columns);
+            for (int x = 0; x < across; x++)
+                for (int y = 0; y < AisleRack.Stacks(lane.levels); y++)
+                    AddSection(lane, new Vector2Int(x, y));
+            foreach (var section in lane.banks)
+                section.Value.localPosition = SectionPosition(lane, section.Key);
+
+            foreach (var bin in lane.bins)
+            {
+                int x = column[AisleRack.PositionOf(bin.name)], level = AisleRack.LevelOf(bin.name);
+                lane.cells[bin] = new Vector2Int(x, level);
+                int stack = AisleRack.SectionOf(level, lane.levels);
+                var bank = lane.banks[new Vector2Int(x / AisleRack.Columns, stack)];
+                if (bin.parent != bank) bin.SetParent(bank, false);
+                bin.localPosition = AisleRack.BinCenter(x % AisleRack.Columns, level - AisleRack.SectionBase(stack, lane.levels));
+            }
+            // Orange marks follow the bins to their places.
+            MarkLane(lane);
+            lane.overviewStale = true;
+        }
+
+        // The list only gives addresses. Reuse the contents read by the details
+        // sheet, including locations inspected in 2D before loading the 3D aisle.
+        public void SetPalletPresence(string floorId, string aisleId, string key, bool present)
+        {
+            if (floor != floorId) return;
+            if (present) pallets.Add((aisleId, key));
+            else pallets.Remove((aisleId, key));
+
+            var lane = lanes.Find(item => item.root.name == aisleId);
+            var bin = lane?.bins.Find(item => item.name == key);
+            if (bin) ShowPallet(aisleId, bin.transform, present);
+        }
+
+        const string PalletName = "Pallet[Model]";
+
+        void ShowPallet(string aisle, Transform bin, bool present)
+        {
+            if (present && !bin.Find(PalletName))
+                Model(PalletName, bin, palletPrefab).localPosition = AisleRack.PalletBase;
+            MarkProblem(aisle, bin);
+        }
+
+        // An empty or inactive bin shows no pallet, and the rack around it turns
+        // orange, on the floor overview too. A pallet problem colors the pallet orange, or the rack
+        // around the bin when no pallet is shown. Nothing else changes color.
+        void MarkProblem(string aisle, Transform bin)
+        {
+            var problem = GetBinProblem?.Invoke(floor, aisle, bin.name) ?? Problem.None;
+            bool shown = problem != Problem.Bin && pallets.Contains((aisle, bin.name));
+            bool onPallet = problem == Problem.Pallet && shown;
+            var pallet = bin.Find(PalletName);
+            if (pallet)
+            {
+                pallet.gameObject.SetActive(shown);
+                Style(pallet, onPallet ? problemPalletStyle : palletStyle);
+            }
+
+            var lane = lanes.Find(item => item.detail == bin.parent.parent);
+            if (lane != null) lane.overviewStale = true;
+            bool marked = problem != Problem.None && !onPallet;
+            if (marked ? markedBins.Add(bin) : markedBins.Remove(bin))
+            {
+                Style(bin, marked ? markedStyle : null);
+                if (lane != null) MarkLane(lane);
+            }
+        }
+
+        void MarkLane(Lane lane) => MarkBanks(lane.banks.Values, lane.bins.FindAll(markedBins.Contains));
+
+        // A rack section is one mesh, so its shader gets the area around each
+        // marked spot and colors the uprights and beams that fall inside, in the
+        // section's own space. Stacked sections can share a level, so each one
+        // gets every marked spot within it.
+        void MarkBanks(IEnumerable<Transform> banks, List<Transform> spots)
+        {
+            foreach (var bank in banks)
+            {
+                int count = 0;
+                foreach (var spot in spots)
+                {
+                    if (count == marks.Length) break;
+                    var local = bank.InverseTransformPoint(spot.position);
+                    if (AisleRack.Holds(local)) marks[count++] = AisleRack.Surround(local);
+                }
+                for (int k = count; k < marks.Length; k++) marks[k] = AisleRack.NoSurround;
+                rackStyle.SetVectorArray("_Marks", marks);
+                foreach (var renderer in bank.Find(ShapeName).GetComponentsInChildren<MeshRenderer>())
+                {
+                    rackStyle.SetMatrix(RackSpace, bank.worldToLocalMatrix * renderer.localToWorldMatrix);
+                    renderer.SetPropertyBlock(rackStyle);
+                }
+            }
+        }
+
+        public void FocusAisle(string id)
+        {
+            if (Blocked || focus != null || Flying) return;
+            var lane = lanes.Find(l => l.root.name == id);
+            if (lane == null) return;
+            generation++;
+            if (lastFocus != lane) selected = null;
+            lastFocus = focus = lane;
+            ShowDetail(lane, true);
+            var forward = lane.FirstBank.forward;
+            material.SetVector(RackPlane, new Vector4(forward.x, forward.y, forward.z,
+                -Vector3.Dot(forward, lane.FirstBank.position)));
+            floorPan = pan;
+            floorZoom = zoom;
+            pan = Vector2.zero;
+            zoom = 1;
+            loading = failed = false;
+            foreach (var bin in focus.bins) AddBinButton(bin.name);
+            Fly(.78f, true);
+            Refresh();
+            if (focus.offset == 0) LoadPage().Forget();
+        }
+
+        public void SelectBin(string key)
+        {
+            if (Blocked || focus == null || Flying) return;
+            int index = focus.bins.FindIndex(item => item.name == key);
+            if (index < 0) return;
+            var previous = selected;
+            selected = focus.bins[index];
+            if (previous && previous != selected) UpdateBin(focus.bins.IndexOf(previous));
+            UpdateBin(index);
+            pendingOpen = true;
+            Fly(.53f, false);
+        }
+
+        void ReturnToFloor()
+        {
+            if (Blocked || focus == null) return;
+            generation++;
+            ClearBinButtons();
+            ShowDetail(focus, false);
+            focus = null;
+            pendingOpen = framingBin = false;
+            loading = failed = false;
+            pan = floorPan;
+            zoom = floorZoom;
+            Fly(.78f, true);
+            Refresh();
+        }
+
+        // Load the models once; after a failure, the next page request tries again.
+        UniTask<bool> Models()
+        {
+            if (!modelsReady && models.Status != UniTaskStatus.Pending) models = LoadModels().Preserve();
+            return models;
+        }
+
+        async UniTask<bool> LoadModels()
+        {
+            ReleaseModels();
+            foreach (var name in ModelNames)
+                modelHandles.Add(Addressables.LoadAssetAsync<GameObject>(ModelAddress + name));
+            foreach (var handle in modelHandles)
+                await UniTask.WaitUntil(() => Gone || handle.IsDone);
+            if (Gone) return false;
+            foreach (var handle in modelHandles)
+                if (handle.Status != AsyncOperationStatus.Succeeded)
+                {
+                    Debug.LogError("Unable to load the aisle models. " + handle.OperationException?.Message, root);
+                    ReleaseModels();
+                    return false;
+                }
+            rackPrefab = modelHandles[0].Result;
+            palletPrefab = modelHandles[1].Result;
+            palletPositionPrefab = modelHandles[2].Result;
+            selectionPrefab = modelHandles[3].Result;
+            var look = rackPrefab.GetComponentInChildren<MeshRenderer>(true);
+            if (!look || !look.sharedMaterial)
+            {
+                Debug.LogError("The rack prefab has no material.", root);
+                ReleaseModels();
+                return false;
+            }
+            material = new Material(look.sharedMaterial);
+            // Models other than rack sections never match a marked area.
+            material.SetVectorArray("_Marks", marks);
+            material.SetMatrix(RackSpace, Matrix4x4.identity);
+            modelsReady = true;
+            return true;
+        }
+
+        void ReleaseModels()
+        {
+            foreach (var handle in modelHandles)
+                if (handle.IsValid()) Addressables.Release(handle);
+            modelHandles.Clear();
+        }
+
+        async UniTask LoadPage()
+        {
+            if (loading || RequestPage == null || floor == null) return;
+            int request = ++generation;
+            loading = true;
+            failed = false;
+            Refresh();
+            string[] page = null;
+            try
+            {
+                if (await Models())
+                    page = await RequestPage(floor, focus?.root.name, focus?.offset ?? aisleOffset);
+            }
+            catch (Exception error)
+            {
+                Debug.LogWarning("Unable to load inventory. " + error.Message);
+            }
+            if (Gone || request != generation) return;
+            loading = false;
+            failed = page == null;
+            if (!failed && focus == null)
+            {
+                int before = lanes.Count;
+                AddAisles(page);
+                moreAisles = page.Length == AislesPerPage && lanes.Count > before;
+                aisleOffset += page.Length;
+            }
+            else if (!failed)
+            {
+                int before = focus.bins.Count;
+                AppendBins(page);
+                focus.more = page.Length == AisleRack.Capacity && focus.bins.Count > before;
+                focus.offset += page.Length;
+            }
+            Refresh();
+        }
+
+        void Refresh()
+        {
+            back.gameObject.SetActive(focus != null);
+            bool empty = (focus?.bins.Count ?? lanes.Count) == 0;
+            status.gameObject.SetActive(failed || empty);
+            status.text = floor == null ? "Choose a floor"
+                : loading ? (focus != null ? "Loading " + focus.root.name : "Loading aisles")
+                : failed ? "Tap to retry"
+                : focus != null ? "No bins in " + focus.root.name : "No aisles on floor " + floor;
+        }
+
+        const string ShapeName = "Shape[Model]";
+
+        // Each model sits under a plain node in the rack's Y-up space, which bins,
+        // pallets and labels are placed in. Inside its prefab, the .blend model
+        // keeps the rotation Unity adds to stand Blender's Z-up model upright.
+        Transform Model(string id, Transform parent, GameObject prefab, MaterialPropertyBlock style = null)
+        {
+            var node = new GameObject(id).transform;
+            node.SetParent(parent, false);
+            var shape = UnityEngine.Object.Instantiate(prefab, node, false);
+            shape.name = ShapeName;
+            foreach (var renderer in shape.GetComponentsInChildren<MeshRenderer>())
+                renderer.sharedMaterial = material;
+            Style(node, style);
+            return node;
+        }
+
+        // Style a model's own shape, not the models placed inside its node.
+        static void Style(Transform node, MaterialPropertyBlock style)
+        {
+            foreach (var renderer in node.Find(ShapeName).GetComponentsInChildren<MeshRenderer>())
+                renderer.SetPropertyBlock(style);
+        }
+
+        Button CloneButton(Button template, string id)
+        {
+            var button = UnityEngine.Object.Instantiate(template, root, false);
+            button.name = id;
+            button.onClick = new Button.ButtonClickedEvent();
+            button.transform.Find("Glow[Image]").GetComponent<Image>().raycastTarget = false;
+            button.gameObject.SetActive(true);
+            return button;
+        }
+
+        RectTransform Marker(Button template, string id, UnityEngine.Events.UnityAction action)
+        {
+            var button = CloneButton(template, id + "[Button]");
+            button.onClick.AddListener(action);
+            var label = button.transform.Find("Label[Text]").GetComponent<TextMeshProUGUI>();
+            label.richText = false;
+            label.text = id;
+            var rect = (RectTransform)button.transform;
+            rect.anchorMin = rect.anchorMax = Vector2.one * .5f;
+            LayoutRebuilder.ForceRebuildLayoutImmediate(label.rectTransform);
+            LayoutRebuilder.ForceRebuildLayoutImmediate(rect);
+            rect.gameObject.SetActive(false);
+            return rect;
+        }
+
+        void AddBinButton(string key)
+        {
+            binButtons.Add(Marker(binButton, key, () => SelectBin(key)));
+            UpdateBin(binButtons.Count - 1);
+        }
+
+        public static void SetBinButtonColor(Transform button, Color color)
+        {
+            button.Find("Rect[Image]").GetComponent<Image>().color = color;
+            button.Find("Label[Text]").GetComponent<TextMeshProUGUI>().color = color * new Color(.50588f, .568f, .64f, 1);
+        }
+
+        public void RefreshBin(string floorId, string aisleId, string key)
+        {
+            if (floor != floorId || focus == null || focus.root.name != aisleId) return;
+            int index = focus.bins.FindIndex(item => item.name == key);
+            if (index >= 0) UpdateBin(index);
+        }
+
+        void UpdateBin(int index)
+        {
+            var bin = focus.bins[index];
+            Color color = AisleRack.BinColor(bin.name);
+            SetBinButtonColor(binButtons[index], color);
+            MarkProblem(focus.root.name, bin.transform);
+
+            // Only the selected position gets a tinted overlay, in its normal
+            // button color. Problems keep their orange mark from MarkProblem.
+            var overlay = bin.transform.Find("Selection[Overlay]");
+            if (bin != selected)
+            {
+                if (overlay) overlay.gameObject.SetActive(false);
+                return;
+            }
+            if (!overlay)
+            {
+                overlay = Model("Selection[Overlay]", bin.transform, selectionPrefab);
+                overlay.localPosition = AisleRack.ProjectionOffset;
+            }
+            projectionStyle.SetColor("_BinTint", color);
+            Style(overlay, projectionStyle);
+            overlay.gameObject.SetActive(true);
+        }
+
+        void ClearBinButtons()
+        {
+            foreach (var rect in binButtons) UnityEngine.Object.Destroy(rect.gameObject);
+            binButtons.Clear();
+        }
+
+        // Keep the actual UI buttons facing the user. Their anchors follow the
+        // world positions even during a flight and under the canvas scaler.
+        void Place(RectTransform rect, Vector3 position, float width, bool show)
+        {
+            var point = viewCamera.WorldToViewportPoint(position);
+            show &= point.z > 0 && point.x > 0 && point.x < 1 && point.y > 0 && point.y < 1;
+            if (rect.gameObject.activeSelf != show) rect.gameObject.SetActive(show);
+            if (!show) return;
+            var size = root.rect.size;
+            rect.anchoredPosition = Vector2.Scale((Vector2)point - Vector2.one * .5f, size);
+            float available = width * size.y / (2 * viewCamera.orthographicSize);
+            rect.localScale = Vector3.one * Mathf.Min(1.12f, available / Mathf.Max(1, rect.rect.width));
+        }
+
+        void PlaceButtons()
+        {
+            foreach (var lane in lanes)
+                Place(lane.button, lane.root.TransformPoint(new Vector3(0,
+                        AisleRack.Top(AisleRack.Rows) + AisleRack.SignGap, lane.OverviewLength / 2)),
+                    AisleRack.Spacing * .84f, focus == null && !Flying);
+            for (int i = 0; i < binButtons.Count; i++)
+            {
+                var bin = focus.bins[i];
+                Place(binButtons[i], bin.transform.TransformPoint(AisleRack.BinLabel), AisleRack.LabelWidth,
+                    (!changingAisle || !Flying) && (!framingBin || bin == selected));
+            }
+            back.gameObject.SetActive(focus != null && !Blocked);
+        }
+
+        // Backend calls this when it is destroyed.
+        public void Dispose()
+        {
+            disposed = true;
+            if (mode3D) mode3D.onValueChanged.RemoveListener(SetMode);
+            if (material) UnityEngine.Object.Destroy(material);
+            ReleaseModels();
+        }
+
+        struct CameraView
+        {
+            public Vector3 target;
+            public Quaternion rotation;
+            public float distance, size;
+        }
+
+        CameraView current, origin;
+        float duration, elapsed;
+        bool pendingOpen, framingBin, changingAisle;
+        bool Flying => duration > 0f;
+
+        void Fly(float seconds, bool aisleChange)
+        {
+            origin = current;
+            changingAisle = aisleChange;
+            elapsed = 0;
+            duration = seconds;
+        }
+
+        void StopFlight()
+        {
+            duration = 0;
+            pendingOpen = framingBin = changingAisle = false;
+        }
+
+        CameraView Destination()
+        {
+            float aspect = viewCamera.aspect;
+            if (focus == null)
+            {
+                var rotation = Quaternion.Euler(31, -22, 0);
+                float span = Mathf.Min(LastColumn, (AislesPerPage - 1) * AisleRack.Spacing);
+                return new CameraView
+                {
+                    target = new Vector3(pan.x, 3.3f, 0) + rotation * Vector3.up * pan.y,
+                    rotation = rotation,
+                    distance = 40,
+                    size = Mathf.Max(7.4f, (span * .5f + 2.2f) / aspect) / zoom
+                };
+            }
+
+            // Turn to face the same rack the user picked on the floor.
+            var bank = focus.FirstBank;
+            var view = new CameraView
+            {
+                target = bank.TransformPoint(new Vector3(pan.x, 2.72f + pan.y, 0)),
+                rotation = bank.rotation * Quaternion.Euler(12, -4, 0),
+                distance = AisleRack.CameraDistance,
+                size = Mathf.Max(3.36f, (AisleRack.RackWidth / 2 + .35f) / aspect) / zoom
+            };
+            if (pendingOpen || framingBin)
+            {
+                // Leave the selected bin visible above the existing details sheet.
+                view.size = Mathf.Max(2.7f, 1.25f / aspect);
+                view.target = selected.transform.position + view.rotation * Vector3.down * (.77f * view.size + .31f);
+            }
+            return view;
+        }
+
+        void MoveCamera()
+        {
+            if (framingBin && !widget.activeInHierarchy)
+            {
+                framingBin = false;
+                Fly(.42f, false);
+            }
+            current = Destination();
+            if (Flying)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float t = Mathf.SmoothStep(0, 1, elapsed / duration);
+                current.size = Mathf.Lerp(origin.size, current.size, t);
+                // Line up with the destination early, while still above the racks.
+                // Travel the same path in reverse when leaving the aisle.
+                if (changingAisle)
+                {
+                    var start = origin.rotation.eulerAngles;
+                    var end = current.rotation.eulerAngles;
+                    float turn = focus == null ? t * t : 1 - (1 - t) * (1 - t);
+                    float approach = focus == null ? t * t * t : 1 - (1 - t) * (1 - t) * (1 - t);
+                    float pitch = Mathf.LerpAngle(start.x, end.x, t) + 20 * Mathf.Sin(t * Mathf.PI);
+                    current.rotation = Quaternion.Euler(pitch, Mathf.LerpAngle(start.y, end.y, turn), 0);
+                    current.target = Vector3.Lerp(origin.target, current.target, approach);
+                    current.distance = Mathf.Lerp(origin.distance, current.distance, approach);
+                }
+                else current.target = Vector3.Lerp(origin.target, current.target, t);
+            }
+            if (material) material.SetFloat(FocusAmount, Mathf.InverseLerp(28, 10, current.distance));
+            viewCamera.orthographicSize = current.size;
+            viewCamera.transform.SetPositionAndRotation(
+                current.target + current.rotation * Vector3.back * current.distance, current.rotation);
+
+            if (!Flying || elapsed < duration) return;
+            duration = 0;
+            changingAisle = false;
+            if (pendingOpen)
+            {
+                pendingOpen = false;
+                framingBin = true;
+                if (!Blocked && Is3D) BinSelected?.Invoke(floor, focus.root.name, selected.name);
+            }
+        }
+
+        void Zoom(float factor) => zoom = Mathf.Clamp(zoom * factor, .5f, 3.5f);
+
+        // Backend calls this every frame from its LateUpdate. Nothing runs while
+        // Camera[Event] is off, as in 2D, and any touch or flight is dropped.
+        public void LateTick()
+        {
+            if (Gone || !root.gameObject.activeInHierarchy)
+            {
+                if (active)
+                {
+                    active = false;
+                    pointers.Clear();
+                    StopFlight();
+                }
+                return;
+            }
+            active = true;
+            var keyboard = UnityEngine.InputSystem.Keyboard.current;
+            if (!Blocked && keyboard != null)
+            {
+                if (keyboard.escapeKey.wasPressedThisFrame) ReturnToFloor();
+                if (!Flying)
+                {
+                    float x = (keyboard.rightArrowKey.isPressed || keyboard.dKey.isPressed ? 1 : 0)
+                            - (keyboard.leftArrowKey.isPressed || keyboard.aKey.isPressed ? 1 : 0);
+                    float y = (keyboard.upArrowKey.isPressed || keyboard.wKey.isPressed ? 1 : 0)
+                            - (keyboard.downArrowKey.isPressed || keyboard.sKey.isPressed ? 1 : 0);
+                    pan += new Vector2(x, y) * (viewCamera.orthographicSize * Time.unscaledDeltaTime);
+                }
+            }
+
+            float end = focus?.Length ?? LastColumn;
+            float margin = focus != null ? AisleRack.RackWidth / 2 : 3;
+            pan.x = Mathf.Clamp(pan.x, -margin, end + margin);
+            float verticalRange = focus != null ? 2.4f : 4f;
+            pan.y = Mathf.Clamp(pan.y, -verticalRange, verticalRange + (focus?.Rise ?? 0));
+            float preload = focus != null ? 1 : viewCamera.orthographicSize * viewCamera.aspect * .6f;
+            if (!loading && !failed && !Blocked && (focus?.more ?? moreAisles) && pan.x >= end - preload)
+                LoadPage().Forget();
+            RefreshOverviews();
+            MoveCamera();
+            PlaceButtons();
+        }
+
+        public void OnPointerDown(PointerEventData e)
+        {
+            if (Blocked || Flying || e.button != PointerEventData.InputButton.Left) return;
+            if (pointers.Count == 0) dragged = false;
+            pointers[e.pointerId] = e.position;
+            if (pointers.Count > 1) dragged = true;
+        }
+
+        public void OnPointerUp(PointerEventData e) => pointers.Remove(e.pointerId);
+        public void OnEndDrag(PointerEventData e) => pointers.Remove(e.pointerId);
+
+        public void OnDrag(PointerEventData e)
+        {
+            if (Blocked || Flying || e.button != PointerEventData.InputButton.Left) return;
+            // A drag can also start on one of the floating child buttons.
+            if (!pointers.TryGetValue(e.pointerId, out Vector2 old))
+                pointers[e.pointerId] = old = e.pressPosition;
+            dragged = true;
+            if (pointers.Count == 1)
+                pan -= (e.position - old) * (2f * viewCamera.orthographicSize / viewCamera.pixelHeight);
+            else
+            {
+                foreach (var touch in pointers)
+                {
+                    if (touch.Key == e.pointerId) continue;
+                    float before = Vector2.Distance(touch.Value, old);
+                    if (before > 1) Zoom(Vector2.Distance(touch.Value, e.position) / before);
+                    break;
+                }
+            }
+            pointers[e.pointerId] = e.position;
+        }
+
+        public void OnScroll(PointerEventData e)
+        {
+            if (Blocked || Flying) return;
+            Zoom(Mathf.Exp(Mathf.Clamp(e.scrollDelta.y, -3, 3) * .15f));
+            pan.x += e.scrollDelta.x * .65f;
+        }
+
+        int Pick(Vector2 position)
+        {
+            Ray ray = viewCamera.ScreenPointToRay(position);
+            int hit = -1;
+            float nearest = float.PositiveInfinity;
+            for (int i = 0; i < (focus?.bins.Count ?? lanes.Count); i++)
+            {
+                var frame = focus?.FirstBank ?? lanes[i].root;
+                var local = new Ray(frame.InverseTransformPoint(ray.origin), frame.InverseTransformDirection(ray.direction));
+                var bounds = focus != null
+                    ? new Bounds(frame.InverseTransformPoint(focus.bins[i].position), AisleRack.BinSize)
+                    : AisleRack.AisleBounds;
+                if (focus == null)
+                {
+                    var extra = new Vector3(0, 0, lanes[i].OverviewLength);
+                    bounds.center += .5f * extra;
+                    bounds.Expand(extra);
+                }
+                if (bounds.IntersectRay(local, out float distance) && distance < nearest)
+                {
+                    hit = i;
+                    nearest = distance;
+                }
+            }
+            return hit;
+        }
+
+        public void OnPointerClick(PointerEventData e)
+        {
+            if (dragged || Blocked || Flying || e.button != PointerEventData.InputButton.Left) return;
+            if (failed && ((focus?.bins.Count ?? lanes.Count) == 0 || RectTransformUtility.RectangleContainsScreenPoint(
+                status.rectTransform, e.position, e.pressEventCamera)))
+            {
+                LoadPage().Forget();
+                return;
+            }
+            int hit = Pick(e.position);
+            if (hit < 0) return;
+            if (focus != null) SelectBin(focus.bins[hit].name);
+            else FocusAisle(lanes[hit].root.name);
+        }
+    }
+
     private async UniTask SelectFloor(string floor)
     {
         if (!int.TryParse(floor, out _)) return;
@@ -62743,7 +63921,9 @@ public class Backend : MonoBehaviour
     private async UniTask Widget_Panel_Accessibility_Panel_Operations_Manage_Aisle_Bin_Task(
     JToken PJToken)
     {
-        int version = binVersion;
+        int version 
+        = binVersion;
+
         Widget_Panel_Accessibility_Panel_Operations_Manage_Aisle_Bin_Cancellation
         = false;
 
@@ -62830,6 +64010,26 @@ public class Backend : MonoBehaviour
                     <TextMeshProUGUI>()
                     .text
                     = String;
+                }
+
+                {
+                    Transform _Transform
+                    = Transform.Find
+                    ("Options[Object]")
+                    .transform;
+
+                    foreach (Transform __Transform
+                    in _Transform)
+                    {
+                        __Transform
+                        .gameObject
+                        .SetActive(false);
+                    }
+
+                    _Transform.Find
+                    ("Audit[Button]")
+                    .gameObject
+                    .SetActive(true);
                 }
 
                 {
@@ -63162,7 +64362,256 @@ public class Backend : MonoBehaviour
             break;
             case "Audit":
             {
+                JObject JObject
+                = @Widget_Panel_Accessibility_Panel_Operations_Manage_Aisle_Bin_JToken;
 
+                Widget_Panel_Accessibility_Panel_Operations_Manage_Aisle_Bin_Inspect_Enum
+                Widget_Panel_Accessibility_Panel_Operations_Manage_Aisle_Bin_Inspect_Enum
+                = Widget_Panel_Accessibility_Panel_Operations_Manage_Aisle_Bin_Inspect_Enum
+                .None;
+
+                {
+                    string String
+                    = String
+                    .Empty;
+
+                    StringBuilder  StringBuilder
+                    = new  StringBuilder();
+
+                    StringBuilder
+                    .Append("P-");
+
+                    {
+                        String
+                        = (string)
+                        JObject
+                        ["Floor"];
+
+                        StringBuilder
+                        .Append(String);
+                    }
+
+                    StringBuilder
+                    .Append("-");
+
+                    {
+                        String
+                        = (string)
+                        JObject
+                        ["Aisle"];
+
+                        StringBuilder
+                        .Append(String);
+                    }
+
+                    {
+                        String
+                        = (string)
+                        JObject
+                        ["Bin"];
+
+                        StringBuilder
+                        .Append(String);
+                    }
+
+                    String
+                    = StringBuilder
+                    .ToString();
+
+                    {
+                        Widget_Panel_Accessibility_Panel_Operations_Manage_Aisle_Bin_Inspect_Enum
+                        = await Widget_Panel_Accessibility_Panel_Operations_Manage_Aisle_Bin_Inspect_Task
+                        (String);
+                    }
+                }
+
+                {
+                    Widget_Panel_Accessibility_Panel_Operations_Manage_Aisle_Bin_Cancellation
+                    = true;
+
+                    _ = Widget_Panel_Accessibility_Panel_Operations_Manage_Aisle_Bin_Task(
+                    new JObject 
+                    { 
+                        ["Event"] 
+                        = "Info" 
+                    });
+                }
+
+                {
+                    bool Boolean
+                    = Widget_Panel_Accessibility_Panel_Operations_Manage_Aisle_Bin_Inspect_Enum
+                    == Widget_Panel_Accessibility_Panel_Operations_Manage_Aisle_Bin_Inspect_Enum
+                    .None;
+
+                    switch (Boolean)
+                    {
+                        case true:
+                        {
+                            Http Http
+                            = new Http();
+
+                            {
+                                StringBuilder StringBuilder
+                                = new StringBuilder();
+
+                                StringBuilder
+                                .Append(EndPoint);
+
+                                StringBuilder
+                                .Append("/Request");
+
+                                string String
+                                = StringBuilder
+                                .ToString();
+
+                                Http.Url
+                                = String;
+                            }
+
+                            {
+                                JToken JToken
+                                = ManageJObject
+                                ["Credentials"]
+                                ["Associate"];
+
+                                string String
+                                = JToken
+                                .ToString(
+                                Formatting
+                                .None);
+
+                                Dictionary<string, string> Dictionary
+                                = new Dictionary<string, string>
+                                {
+                                    {
+                                        "Credentials",
+                                        String
+                                    }
+                                };
+
+                                Http
+                                .HttpHeader
+                                = Dictionary;
+                            }
+
+                            {
+                                string String
+                                = new JObject
+                                {
+                                    ["Associate"]
+                                    = new JObject
+                                    {
+                                        ["UUID"]
+                                        = (string)
+                                        ManageJObject
+                                        ["Credentials"]
+                                        ["Associate"]
+                                        ["UUID"],
+
+                                        ["Accessibility"]
+                                        = new JObject
+                                        {
+                                            ["Operations"]
+                                            = new JObject
+                                            {
+                                                ["Inventory"]
+                                                = new JObject
+                                                {
+                                                    ["Aisle"]
+                                                    = new JObject
+                                                    {
+                                                        ["Site"]
+                                                        = (string)
+                                                        ManageJObject
+                                                        ["Credentials"]
+                                                        ["Associate"]
+                                                        ["Site"],
+
+                                                        ["Bin"]
+                                                        = new JObject
+                                                        {
+                                                            ["Audit"]
+                                                            = new JObject
+                                                            {
+                                                                ["Floor"]
+                                                                = (int)
+                                                                JObject
+                                                                ["Floor"],
+
+                                                                ["Aisle"]
+                                                                = (string)
+                                                                JObject
+                                                                ["Aisle"],
+
+                                                                ["Bin"]
+                                                                = (string)
+                                                                JObject
+                                                                ["Bin"]
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                .ToString(
+                                Formatting
+                                .None);
+
+                                Http.Form
+                                = String;             
+                            }
+
+                            {
+                                Http.HttpCache
+                                = Http
+                                .Cache
+                                .Never;
+
+                                Http.HttpPriority
+                                = Http
+                                .Priority
+                                .Low;
+
+                                byte[] Bytes
+                                = await Http
+                                .PostAsync();
+
+                                Boolean
+                                = Bytes
+                                .Length > 0;
+
+                                switch (Boolean)
+                                {
+                                    case true:
+                                    {
+                                        string String
+                                        = Encoding.UTF8
+                                        .GetString(Bytes);
+
+                                        JToken JToken
+                                        = JObject
+                                        .Parse(String);
+
+#if UNITY_EDITOR
+                                        String
+                                        =  JToken
+                                        .ToString
+                                        (Formatting
+                                        .Indented);
+
+                                        Debug
+                                        .Log(String);
+#endif
+                                    }
+                                    break;
+                                }
+                            }
+                        }
+                        break;
+                    }
+                }
             }
             break;
         }
@@ -63493,7 +64942,6 @@ public class Backend : MonoBehaviour
         }
     }
 
-    // Test
     bool Widget_Panel_Accessibility_Panel_Operations_Manage_Aisle_Bin_Act_Cancellation
     = false;
     private async UniTask Widget_Panel_Accessibility_Panel_Operations_Manage_Aisle_Bin_Act_Task(
@@ -65416,1060 +66864,31 @@ public class Backend : MonoBehaviour
         return Widget_Panel_Accessibility_Panel_Operations_Manage_Aisle_Bin_Inspect_Enum;
     }
 
-    // ---- 3D aisle view, merged from AisleView.cs and AisleRack.cs ----
-
-    // Sizes and positions of the aisle models. The models themselves come from
-    // the .blend files in Assets/Model/Aisle, so keep these in step with them.
-    // A bin's place comes from its address, as in A100: level A, position 100.
-    private static class AisleRack
+    // here
+    // Test
+    bool Widget_Panel_Accessibility_Panel_Operations_Manage_Aisle_Assoc_Recs_Cancellation
+    = false;
+    private async UniTask Widget_Panel_Accessibility_Panel_Operations_Manage_Aisle_Assoc_Recs_Task(
+    JToken PJToken)
     {
-        public const int Columns = 4;
-        public const int Rows = 3;
-        public const int Capacity = Columns * Rows;
-        // Levels A to K. A bin with a later letter goes on K, the top.
-        public const int Levels = 11;
-        // The floor overview's rack stops growing at this many sections long,
-        // and one section tall. Past that, neighbouring bins share a spot.
-        public const int OverviewSections = 2;
-        // Unity units are metres. Each address has one 40 x 48 inch footprint,
-        // with the 40 inch edge facing the aisle and the runners going inwards.
-        const float PalletWidth = 40 * .0254f;
-        const float PalletDepth = 48 * .0254f;
-        const float HalfDepth = PalletDepth / 2;
-        const float Upright = .09f;
-        const float BeamHeight = .126f;
-        const float Base = .16f;
-        const float Pitch = PalletWidth + .30f;
-        const float Level = 1.52f;
-        const float Height = Base + Rows * Level + .14f;
-        public const float LevelHeight = Level;
-        public const float RackWidth = Columns * Pitch + Upright + .018f;
-        public const float CameraDistance = HalfDepth + 1.65f;
-        public const float Spacing = PalletDepth + 3.3f;
-        public const float LabelWidth = Pitch - .18f;
-        public static readonly Bounds AisleBounds = new Bounds(new Vector3(0, Height / 2, 0),
-            new Vector3(PalletDepth, Height, RackWidth));
-        // The aisle sign floats this far above the top of the rack.
-        public const float SignGap = 2.95f;
-        public static readonly Vector3 BinLabel = new Vector3(0, .04f, -HalfDepth);
-        public static readonly Vector3 PalletBase = Vector3.down * (Level / 2 - BeamHeight / 2);
+        Widget_Panel_Accessibility_Panel_Operations_Manage_Aisle_Assoc_Recs_Cancellation
+        = false;
 
-        static Color Rgb(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
-
-        // A bin's button keeps this color. Problems are shown by other marks.
-        public static Color32 BinColor(string key)
+        switch (
+        (string)
+        PJToken
+        ["Event"])
         {
-            return key[0] switch
+            case "List":
             {
-                'A' => Rgb(0xD1FFCD),
-                'B' => Rgb(0xF1CDFF),
-                'C' => Rgb(0xFEFFCD),
-                'D' => Rgb(0xCDFCFF),
-                'F' => Rgb(0xFFD0CD),
-                'G' => Rgb(0xCDF4FF),
-                'H' => Rgb(0xFFCDE9),
-                'J' => Rgb(0xE0D3CA),
-                'K' => Rgb(0xCDDFFF),
-                _ => Color.white
-            };
-        }
-
-        public static readonly Vector3 BinSize = new Vector3(Pitch - Upright, Level - BeamHeight, PalletDepth);
-
-        // The middle of a bin in a rack section, by column from the left and
-        // level from the bottom.
-        public static Vector3 BinCenter(int column, int level) =>
-            new Vector3((column - (Columns - 1) * .5f) * Pitch, Base + (level + .5f) * Level, 0);
-
-        // An address is its level letter, then its position number. Levels are
-        // fixed: A is the bottom (0), then B, C ... up to K at the top.
-        public static int LevelOf(string key)
-        {
-            char letter = key.Length > 0 ? char.ToUpperInvariant(key[0]) : 'A';
-            return letter >= 'A' && letter <= 'Z' ? Mathf.Min(letter - 'A', Levels - 1) : 0;
-        }
-
-        public static string PositionOf(string key) => key.Substring(FirstDigit(key));
-
-        // A rack section holds Rows levels, so taller aisles stack sections. The
-        // top one sits lower when needed, sharing a level with the one below, so
-        // the rack ends at the highest level in use.
-        public static float Top(int levels) => Height + (Mathf.Max(levels, Rows) - Rows) * Level;
-
-        public static int Stacks(int levels) => (Mathf.Max(levels, Rows) + Rows - 1) / Rows;
-        public static int SectionBase(int stack, int levels) => Mathf.Min(stack * Rows, Mathf.Max(levels, Rows) - Rows);
-        public static int SectionOf(int level, int levels) => Mathf.Min(level / Rows, Stacks(levels) - 1);
-
-        // Whether a bin center, in a section's space, is one of its bins.
-        public static bool Holds(Vector3 bin) =>
-            Mathf.Abs(bin.x) < Columns * Pitch / 2 && bin.y > Base && bin.y < Base + Rows * Level;
-
-        static int FirstDigit(string key)
-        {
-            int i = 0;
-            while (i < key.Length && !char.IsDigit(key[i])) i++;
-            return i;
-        }
-
-        // Position numbers in number order (100 before 1000), then any others.
-        public static int ComparePositions(string a, string b)
-        {
-            bool aNumber = long.TryParse(a, out long x), bNumber = long.TryParse(b, out long y);
-            int order = aNumber && bNumber ? x.CompareTo(y) : aNumber == bNumber ? 0 : aNumber ? -1 : 1;
-            return order != 0 ? order : string.CompareOrdinal(a, b);
-        }
-
-        // The selection tint sits in front of the pallet so it doesn't cover the
-        // rack lines.
-        public static readonly Vector3 ProjectionOffset = Vector3.back * (HalfDepth + .02f);
-
-        // The rack members around a bin, in its rack section's space: the two
-        // uprights and the load beams above and below, as center and half size.
-        public static Vector4 Surround(Vector3 bin) => new Vector4(bin.x, bin.y,
-            (Pitch + Upright) / 2 + .01f, (Level + BeamHeight) / 2 + .01f);
-
-        // An empty slot in the shader's list, which matches no position.
-        public static readonly Vector4 NoSurround = new Vector4(0, 0, -1, -1);
-    }
-
-    // The 3D aisle view: racks, bins and pallets from the Aisle Addressables
-    // models, with its own camera, pan, zoom and taps. Backend creates it in Audit
-    // and runs it from LateUpdate.
-    private sealed class AisleView
-    {
-        readonly RectTransform root;
-        readonly Camera viewCamera;
-        readonly Transform world;
-        readonly Button aisleButton, binButton, backButton;
-        readonly Toggle mode3D, mode2D;
-        readonly CanvasGroup list;
-        readonly GameObject widget, floorMenu;
-        bool active = true, disposed;
-        bool Gone => disposed || !root;
-
-        public const int AislesPerPage = 6;
-        public bool Is3D => mode3D.isOn;
-        public Func<string, string, int, UniTask<string[]>> RequestPage;
-        // Whether a problem is with the bin itself or with the pallet in it.
-        public enum Problem { None, Bin, Pallet }
-        public Func<string, string, string, Problem> GetBinProblem;
-        public event Action ListRequested;
-        public event Action<string, string, string> BinSelected;
-
-        // A lane owns its racks and pallet positions for the lifetime of the floor.
-        // Moving the camera never changes which model represents a location.
-        sealed class Lane
-        {
-            public Transform root;
-            public RectTransform button;
-            // The full rack, shown while the aisle is open, and the floor
-            // overview's capped rack, shown the rest of the time.
-            public Transform detail, overview;
-            // Rack sections by place: x along the aisle, y stacked up the levels.
-            public readonly Dictionary<Vector2Int, Transform> banks = new Dictionary<Vector2Int, Transform>();
-            public readonly List<Transform> bins = new List<Transform>();
-            public readonly HashSet<string> keys = new HashSet<string>();
-            // Each bin's column and level in the full rack.
-            public readonly Dictionary<Transform, Vector2Int> cells = new Dictionary<Transform, Vector2Int>();
-            public readonly List<Transform> overviewBanks = new List<Transform>();
-            public readonly List<Transform> overviewSpots = new List<Transform>();
-            public int offset, across, columns, levels = AisleRack.Rows;
-            public bool more = true, open, overviewStale = true;
-            public Transform FirstBank => banks[Vector2Int.zero];
-            public float Length => (across - 1) * AisleRack.RackWidth;
-            public float OverviewLength => Mathf.Max(0, overviewBanks.Count - 1) * AisleRack.RackWidth;
-            // How far the full rack reaches above one section.
-            public float Rise => (levels - AisleRack.Rows) * AisleRack.LevelHeight;
-        }
-
-        readonly List<Lane> lanes = new List<Lane>();
-        readonly HashSet<(string aisle, string bin)> pallets = new HashSet<(string, string)>();
-        readonly HashSet<Transform> markedBins = new HashSet<Transform>();
-        readonly Vector4[] marks = new Vector4[AisleRack.Capacity];
-        readonly List<RectTransform> binButtons = new List<RectTransform>();
-        readonly Dictionary<int, Vector2> pointers = new Dictionary<int, Vector2>();
-        TextMeshProUGUI status;
-        Button back;
-        MaterialPropertyBlock palletStyle, problemPalletStyle, projectionStyle, markedStyle, rackStyle;
-        static readonly int FocusAmount = Shader.PropertyToID("_AisleFocus");
-        static readonly int RackPlane = Shader.PropertyToID("_RackPlane");
-        static readonly int RackSpace = Shader.PropertyToID("_RackSpace");
-        Material material;
-
-        // The models are prefabs in the Accessibility.Operations.Inventory.Aisle
-        // Addressables group, loaded by address like the Dwelling module's, so a
-        // new content build changes them without a new player build. The rack
-        // prefab's material is the look of every model.
-        const string ModelAddress = "Accessibility/Operations/Inventory/Aisle/";
-        static readonly string[] ModelNames = { "Rack", "Pallet", "Pallet Position", "Selection" };
-        readonly List<AsyncOperationHandle<GameObject>> modelHandles = new List<AsyncOperationHandle<GameObject>>();
-        GameObject rackPrefab, palletPrefab, palletPositionPrefab, selectionPrefab;
-        UniTask<bool> models;
-        bool modelsReady;
-
-        Lane focus, lastFocus;
-        Transform selected;
-        string floor;
-        int generation, aisleOffset;
-        bool moreAisles, loading, dragged, failed;
-        bool Blocked => widget.activeInHierarchy || floorMenu.activeInHierarchy;
-        float LastColumn => Mathf.Max(0, lanes.Count - 1) * AisleRack.Spacing;
-        float zoom = 1, floorZoom = 1;
-        Vector2 pan, floorPan;
-
-        // The view lives on Camera[Event] and finds the scene objects it uses by
-        // path, from the aisle panel's Content[Object] and from the canvas.
-        public AisleView(Camera viewCamera, Transform canvas, Transform content)
-        {
-            this.viewCamera = viewCamera;
-            root = Find<RectTransform>(content, "Center[Object]/Camera[Event]");
-            var environment = GameObject.Find("Environment/World[Object]");
-            if (!environment) throw new InvalidOperationException("AisleView: Environment/World[Object] not found.");
-            world = environment.transform;
-            const string aisleRow = "Center[Object]/List[Scroll-View]/Viewport/Content/Template[Object]/Anchour[Object]/";
-            aisleButton = Find<Button>(content, aisleRow + "Options[Object]/Label[Button]");
-            binButton = Find<Button>(content, aisleRow + "Expand[Object]/List[Scroll-View]/Viewport/Content/Template[Object]/Label[Button]");
-            backButton = Find<Button>(canvas, "Widget[Object]/Panel[Object]/Accessibility[Object]/List[Object]/Panel[Object]/" +
-                "Operations[Object]/Manage[Object]/Aisle[Object]/Bin[Object]/Options[Object]/Back[Button]");
-            mode3D = Find<Toggle>(content, "Top[Object]/Right[Object]/List[Object]/Persp[Object]/List[Object]/3D[Toggle]");
-            mode2D = Find<Toggle>(content, "Top[Object]/Right[Object]/List[Object]/Persp[Object]/List[Object]/2D[Toggle]");
-            list = Find<CanvasGroup>(content, "Center[Object]/List[Scroll-View]");
-            widget = Find<Transform>(canvas, "Widget[Object]/Panel[Object]/Accessibility[Object]").gameObject;
-            floorMenu = Find<Transform>(content, "Top[Object]/Left[Object]/List[Object]/Options[Object]/Floor[Object]/List[Object]").gameObject;
-
-            // Taps, drags and scrolls on the view come through an EventTrigger.
-            if (!root.TryGetComponent(out EventTrigger trigger)) trigger = root.gameObject.AddComponent<EventTrigger>();
-            On(trigger, EventTriggerType.PointerDown, OnPointerDown);
-            On(trigger, EventTriggerType.PointerUp, OnPointerUp);
-            On(trigger, EventTriggerType.Drag, OnDrag);
-            On(trigger, EventTriggerType.EndDrag, OnEndDrag);
-            On(trigger, EventTriggerType.Scroll, OnScroll);
-            On(trigger, EventTriggerType.PointerClick, OnPointerClick);
-
-            for (int k = 0; k < marks.Length; k++) marks[k] = AisleRack.NoSurround;
-            palletStyle = new MaterialPropertyBlock();
-            palletStyle.SetFloat("_Pallet", 1);
-            problemPalletStyle = new MaterialPropertyBlock();
-            problemPalletStyle.SetFloat("_Pallet", 1);
-            problemPalletStyle.SetFloat("_Problem", 1);
-            projectionStyle = new MaterialPropertyBlock();
-            projectionStyle.SetFloat("_Projection", 1);
-            projectionStyle.SetFloat("_Highlighted", 1);
-            markedStyle = new MaterialPropertyBlock();
-            markedStyle.SetFloat("_Marked", 1);
-            rackStyle = new MaterialPropertyBlock();
-
-            back = CloneButton(backButton, "Back[Button]");
-            var rect = (RectTransform)back.transform;
-            rect.anchorMin = rect.anchorMax = new Vector2(0, 1);
-            rect.anchoredPosition = new Vector2(292, -565);
-            back.onClick.AddListener(ReturnToFloor);
-            status = UnityEngine.Object.Instantiate(aisleButton.transform.Find("Label[Text]").GetComponent<TextMeshProUGUI>(), root, false);
-            status.name = "Status[Text]";
-            status.rectTransform.anchorMin = status.rectTransform.anchorMax = Vector2.one * .5f;
-            status.rectTransform.anchoredPosition = Vector2.zero;
-            status.raycastTarget = false;
-            status.richText = false;
-            mode3D.onValueChanged.AddListener(SetMode);
-            SetMode(Is3D);
-            Refresh();
-        }
-
-        static T Find<T>(Transform from, string path) where T : Component
-        {
-            var found = from.Find(path);
-            if (!found || !found.TryGetComponent(out T component))
-                throw new InvalidOperationException($"AisleView: {typeof(T).Name} not found at {path}.");
-            return component;
-        }
-
-        static void On(EventTrigger trigger, EventTriggerType type, Action<PointerEventData> handler)
-        {
-            var entry = new EventTrigger.Entry { eventID = type };
-            entry.callback.AddListener(data => handler((PointerEventData)data));
-            trigger.triggers.Add(entry);
-        }
-
-        void SetMode(bool show)
-        {
-            mode3D.transform.Find("Mask[Object]").gameObject.SetActive(show);
-            mode2D.transform.Find("Mask[Object]").gameObject.SetActive(!show);
-            list.alpha = show ? 0 : 1;
-            list.interactable = list.blocksRaycasts = !show;
-            world.gameObject.SetActive(show);
-            root.gameObject.SetActive(show);
-            if (!show) ListRequested?.Invoke();
-            else if (floor != null && lanes.Count == 0 && !loading) LoadPage().Forget();
-        }
-
-        public void SetFloor(string id)
-        {
-            generation++;
-            StopFlight();
-            ClearBinButtons();
-            foreach (var lane in lanes)
-            {
-                UnityEngine.Object.Destroy(lane.button.gameObject);
-                UnityEngine.Object.Destroy(lane.root.gameObject);
+                
             }
-            lanes.Clear();
-            pallets.Clear();
-            markedBins.Clear();
-            focus = lastFocus = null;
-            selected = null;
-            floor = id;
-            loading = failed = moreAisles = false;
-            aisleOffset = 0;
-            pan = Vector2.zero;
-            zoom = 1;
-            Refresh();
-            if (Is3D) LoadPage().Forget();
-            else ListRequested?.Invoke();
-        }
-
-        void AddAisles(IEnumerable<string> ids)
-        {
-            bool first = lanes.Count == 0;
-            foreach (string id in ids)
+            break;
+            case "Info":
             {
-                if (string.IsNullOrWhiteSpace(id) || lanes.Exists(l => l.root.name == id)) continue;
-                var lane = new Lane { root = new GameObject(id).transform };
-                lane.root.SetParent(world, false);
-                lane.root.localPosition = Vector3.right * (lanes.Count * AisleRack.Spacing);
-                lane.detail = Node("Detail[Object]", lane.root);
-                lane.overview = Node("Overview[Object]", lane.root);
-                ShowDetail(lane, false);
-                lane.button = Marker(aisleButton, id, () => FocusAisle(id));
-                AddSection(lane, Vector2Int.zero);
-                lanes.Add(lane);
+
             }
-            if (first) pan.x = LastColumn * .5f;
-        }
-
-        // More positions extend the rack along its length, and more levels stack
-        // sections on top.
-        void AddSection(Lane lane, Vector2Int place)
-        {
-            if (lane.banks.ContainsKey(place)) return;
-            var bank = Model("Shelves[Model]", lane.detail, rackPrefab);
-            bank.SetLocalPositionAndRotation(SectionPosition(lane, place), Quaternion.Euler(0, -90, 0));
-            lane.banks.Add(place, bank);
-            lane.across = Mathf.Max(lane.across, place.x + 1);
-        }
-
-        static Transform Node(string id, Transform parent)
-        {
-            var node = new GameObject(id).transform;
-            node.SetParent(parent, false);
-            return node;
-        }
-
-        // An open aisle shows its full rack; the floor overview shows the
-        // capped one.
-        static void ShowDetail(Lane lane, bool open)
-        {
-            lane.open = open;
-            lane.detail.gameObject.SetActive(open);
-            lane.overview.gameObject.SetActive(!open);
-        }
-
-        // Rebuild changed overview racks while they are on show, once a frame.
-        void RefreshOverviews()
-        {
-            foreach (var lane in lanes)
-                if (!lane.open && lane.overviewStale) BuildOverview(lane);
-        }
-
-        // The floor overview's rack keeps its normal shape but stops growing at
-        // OverviewSections long and one section tall. When an aisle has more
-        // positions or levels, neighbouring bins share a spot. A spot shows a
-        // pallet if any of its bins has one, and orange if any has a problem.
-        void BuildOverview(Lane lane)
-        {
-            lane.overviewStale = false;
-            foreach (var spot in lane.overviewSpots) UnityEngine.Object.Destroy(spot.gameObject);
-            lane.overviewSpots.Clear();
-            int sections = Mathf.Clamp(lane.across, 1, AisleRack.OverviewSections);
-            while (lane.overviewBanks.Count < sections)
-            {
-                var bank = Model("Shelves[Model]", lane.overview, rackPrefab);
-                bank.SetLocalPositionAndRotation(
-                    new Vector3(0, 0, lane.overviewBanks.Count * AisleRack.RackWidth), Quaternion.Euler(0, -90, 0));
-                lane.overviewBanks.Add(bank);
-            }
-
-            int columns = Mathf.Max(1, lane.columns), shownColumns = Mathf.Min(columns, sections * AisleRack.Columns);
-            int levels = Mathf.Max(1, lane.levels), shownLevels = Mathf.Min(levels, AisleRack.Rows);
-            var spots = new Dictionary<Vector2Int, (bool pallet, bool palletProblem, bool marked)>();
-            foreach (var bin in lane.bins)
-            {
-                if (!lane.cells.TryGetValue(bin, out var cell)) continue;
-                var at = new Vector2Int(cell.x * shownColumns / columns, cell.y * shownLevels / levels);
-                var problem = GetBinProblem?.Invoke(floor, lane.root.name, bin.name) ?? Problem.None;
-                bool pallet = problem != Problem.Bin && pallets.Contains((lane.root.name, bin.name));
-                bool palletProblem = problem == Problem.Pallet && pallet;
-                spots.TryGetValue(at, out var state);
-                spots[at] = (state.pallet || pallet, state.palletProblem || palletProblem,
-                    state.marked || (problem != Problem.None && !palletProblem));
-            }
-
-            var marked = new List<Transform>();
-            foreach (var entry in spots)
-            {
-                var state = entry.Value;
-                var bank = lane.overviewBanks[entry.Key.x / AisleRack.Columns];
-                var spot = Model("Spot[Model]", bank, palletPositionPrefab, state.marked ? markedStyle : null);
-                spot.localPosition = AisleRack.BinCenter(entry.Key.x % AisleRack.Columns, entry.Key.y);
-                lane.overviewSpots.Add(spot);
-                if (state.marked) marked.Add(spot);
-                if (state.pallet)
-                    Model(PalletName, spot, palletPrefab, state.palletProblem ? problemPalletStyle : palletStyle)
-                        .localPosition = AisleRack.PalletBase;
-            }
-            MarkBanks(lane.overviewBanks, marked);
-        }
-
-        static Vector3 SectionPosition(Lane lane, Vector2Int place) => new Vector3(0,
-            AisleRack.SectionBase(place.y, lane.levels) * AisleRack.LevelHeight, place.x * AisleRack.RackWidth);
-
-        void AppendBins(IEnumerable<string> page)
-        {
-            int before = focus.bins.Count;
-            foreach (var key in page)
-            {
-                if (string.IsNullOrWhiteSpace(key) || !focus.keys.Add(key)) continue;
-                focus.bins.Add(Model(key, focus.FirstBank, palletPositionPrefab));
-                AddBinButton(key);
-            }
-            LayoutBins(focus);
-            for (int i = before; i < focus.bins.Count; i++)
-                if (pallets.Contains((focus.root.name, focus.bins[i].name))) ShowPallet(focus.root.name, focus.bins[i], true);
-        }
-
-        // Bins sit by address: a column for each position number in use along the
-        // aisle, and a fixed level for each letter from the bottom up, A to K, so
-        // A100 is below B100 and beside A128. The rack ends at the highest level in
-        // use. A new page can add columns in between, so every bin is placed again.
-        void LayoutBins(Lane lane)
-        {
-            var positions = new SortedSet<string>(Comparer<string>.Create(AisleRack.ComparePositions));
-            foreach (var bin in lane.bins)
-            {
-                positions.Add(AisleRack.PositionOf(bin.name));
-                lane.levels = Mathf.Max(lane.levels, AisleRack.LevelOf(bin.name) + 1);
-            }
-            var column = new Dictionary<string, int>();
-            foreach (var position in positions) column[position] = column.Count;
-            lane.columns = positions.Count;
-
-            // The sections make one rectangle, moved up as the rack gets taller.
-            int across = Mathf.Max(lane.across, (positions.Count + AisleRack.Columns - 1) / AisleRack.Columns);
-            for (int x = 0; x < across; x++)
-                for (int y = 0; y < AisleRack.Stacks(lane.levels); y++)
-                    AddSection(lane, new Vector2Int(x, y));
-            foreach (var section in lane.banks)
-                section.Value.localPosition = SectionPosition(lane, section.Key);
-
-            foreach (var bin in lane.bins)
-            {
-                int x = column[AisleRack.PositionOf(bin.name)], level = AisleRack.LevelOf(bin.name);
-                lane.cells[bin] = new Vector2Int(x, level);
-                int stack = AisleRack.SectionOf(level, lane.levels);
-                var bank = lane.banks[new Vector2Int(x / AisleRack.Columns, stack)];
-                if (bin.parent != bank) bin.SetParent(bank, false);
-                bin.localPosition = AisleRack.BinCenter(x % AisleRack.Columns, level - AisleRack.SectionBase(stack, lane.levels));
-            }
-            // Orange marks follow the bins to their places.
-            MarkLane(lane);
-            lane.overviewStale = true;
-        }
-
-        // The list only gives addresses. Reuse the contents read by the details
-        // sheet, including locations inspected in 2D before loading the 3D aisle.
-        public void SetPalletPresence(string floorId, string aisleId, string key, bool present)
-        {
-            if (floor != floorId) return;
-            if (present) pallets.Add((aisleId, key));
-            else pallets.Remove((aisleId, key));
-
-            var lane = lanes.Find(item => item.root.name == aisleId);
-            var bin = lane?.bins.Find(item => item.name == key);
-            if (bin) ShowPallet(aisleId, bin.transform, present);
-        }
-
-        const string PalletName = "Pallet[Model]";
-
-        void ShowPallet(string aisle, Transform bin, bool present)
-        {
-            if (present && !bin.Find(PalletName))
-                Model(PalletName, bin, palletPrefab).localPosition = AisleRack.PalletBase;
-            MarkProblem(aisle, bin);
-        }
-
-        // An empty or inactive bin shows no pallet, and the rack around it turns
-        // orange, on the floor overview too. A pallet problem colors the pallet orange, or the rack
-        // around the bin when no pallet is shown. Nothing else changes color.
-        void MarkProblem(string aisle, Transform bin)
-        {
-            var problem = GetBinProblem?.Invoke(floor, aisle, bin.name) ?? Problem.None;
-            bool shown = problem != Problem.Bin && pallets.Contains((aisle, bin.name));
-            bool onPallet = problem == Problem.Pallet && shown;
-            var pallet = bin.Find(PalletName);
-            if (pallet)
-            {
-                pallet.gameObject.SetActive(shown);
-                Style(pallet, onPallet ? problemPalletStyle : palletStyle);
-            }
-
-            var lane = lanes.Find(item => item.detail == bin.parent.parent);
-            if (lane != null) lane.overviewStale = true;
-            bool marked = problem != Problem.None && !onPallet;
-            if (marked ? markedBins.Add(bin) : markedBins.Remove(bin))
-            {
-                Style(bin, marked ? markedStyle : null);
-                if (lane != null) MarkLane(lane);
-            }
-        }
-
-        void MarkLane(Lane lane) => MarkBanks(lane.banks.Values, lane.bins.FindAll(markedBins.Contains));
-
-        // A rack section is one mesh, so its shader gets the area around each
-        // marked spot and colors the uprights and beams that fall inside, in the
-        // section's own space. Stacked sections can share a level, so each one
-        // gets every marked spot within it.
-        void MarkBanks(IEnumerable<Transform> banks, List<Transform> spots)
-        {
-            foreach (var bank in banks)
-            {
-                int count = 0;
-                foreach (var spot in spots)
-                {
-                    if (count == marks.Length) break;
-                    var local = bank.InverseTransformPoint(spot.position);
-                    if (AisleRack.Holds(local)) marks[count++] = AisleRack.Surround(local);
-                }
-                for (int k = count; k < marks.Length; k++) marks[k] = AisleRack.NoSurround;
-                rackStyle.SetVectorArray("_Marks", marks);
-                foreach (var renderer in bank.Find(ShapeName).GetComponentsInChildren<MeshRenderer>())
-                {
-                    rackStyle.SetMatrix(RackSpace, bank.worldToLocalMatrix * renderer.localToWorldMatrix);
-                    renderer.SetPropertyBlock(rackStyle);
-                }
-            }
-        }
-
-        public void FocusAisle(string id)
-        {
-            if (Blocked || focus != null || Flying) return;
-            var lane = lanes.Find(l => l.root.name == id);
-            if (lane == null) return;
-            generation++;
-            if (lastFocus != lane) selected = null;
-            lastFocus = focus = lane;
-            ShowDetail(lane, true);
-            var forward = lane.FirstBank.forward;
-            material.SetVector(RackPlane, new Vector4(forward.x, forward.y, forward.z,
-                -Vector3.Dot(forward, lane.FirstBank.position)));
-            floorPan = pan;
-            floorZoom = zoom;
-            pan = Vector2.zero;
-            zoom = 1;
-            loading = failed = false;
-            foreach (var bin in focus.bins) AddBinButton(bin.name);
-            Fly(.78f, true);
-            Refresh();
-            if (focus.offset == 0) LoadPage().Forget();
-        }
-
-        public void SelectBin(string key)
-        {
-            if (Blocked || focus == null || Flying) return;
-            int index = focus.bins.FindIndex(item => item.name == key);
-            if (index < 0) return;
-            var previous = selected;
-            selected = focus.bins[index];
-            if (previous && previous != selected) UpdateBin(focus.bins.IndexOf(previous));
-            UpdateBin(index);
-            pendingOpen = true;
-            Fly(.53f, false);
-        }
-
-        void ReturnToFloor()
-        {
-            if (Blocked || focus == null) return;
-            generation++;
-            ClearBinButtons();
-            ShowDetail(focus, false);
-            focus = null;
-            pendingOpen = framingBin = false;
-            loading = failed = false;
-            pan = floorPan;
-            zoom = floorZoom;
-            Fly(.78f, true);
-            Refresh();
-        }
-
-        // Load the models once; after a failure, the next page request tries again.
-        UniTask<bool> Models()
-        {
-            if (!modelsReady && models.Status != UniTaskStatus.Pending) models = LoadModels().Preserve();
-            return models;
-        }
-
-        async UniTask<bool> LoadModels()
-        {
-            ReleaseModels();
-            foreach (var name in ModelNames)
-                modelHandles.Add(Addressables.LoadAssetAsync<GameObject>(ModelAddress + name));
-            foreach (var handle in modelHandles)
-                await UniTask.WaitUntil(() => Gone || handle.IsDone);
-            if (Gone) return false;
-            foreach (var handle in modelHandles)
-                if (handle.Status != AsyncOperationStatus.Succeeded)
-                {
-                    Debug.LogError("Unable to load the aisle models. " + handle.OperationException?.Message, root);
-                    ReleaseModels();
-                    return false;
-                }
-            rackPrefab = modelHandles[0].Result;
-            palletPrefab = modelHandles[1].Result;
-            palletPositionPrefab = modelHandles[2].Result;
-            selectionPrefab = modelHandles[3].Result;
-            var look = rackPrefab.GetComponentInChildren<MeshRenderer>(true);
-            if (!look || !look.sharedMaterial)
-            {
-                Debug.LogError("The rack prefab has no material.", root);
-                ReleaseModels();
-                return false;
-            }
-            material = new Material(look.sharedMaterial);
-            // Models other than rack sections never match a marked area.
-            material.SetVectorArray("_Marks", marks);
-            material.SetMatrix(RackSpace, Matrix4x4.identity);
-            modelsReady = true;
-            return true;
-        }
-
-        void ReleaseModels()
-        {
-            foreach (var handle in modelHandles)
-                if (handle.IsValid()) Addressables.Release(handle);
-            modelHandles.Clear();
-        }
-
-        async UniTask LoadPage()
-        {
-            if (loading || RequestPage == null || floor == null) return;
-            int request = ++generation;
-            loading = true;
-            failed = false;
-            Refresh();
-            string[] page = null;
-            try
-            {
-                if (await Models())
-                    page = await RequestPage(floor, focus?.root.name, focus?.offset ?? aisleOffset);
-            }
-            catch (Exception error)
-            {
-                Debug.LogWarning("Unable to load inventory. " + error.Message);
-            }
-            if (Gone || request != generation) return;
-            loading = false;
-            failed = page == null;
-            if (!failed && focus == null)
-            {
-                int before = lanes.Count;
-                AddAisles(page);
-                moreAisles = page.Length == AislesPerPage && lanes.Count > before;
-                aisleOffset += page.Length;
-            }
-            else if (!failed)
-            {
-                int before = focus.bins.Count;
-                AppendBins(page);
-                focus.more = page.Length == AisleRack.Capacity && focus.bins.Count > before;
-                focus.offset += page.Length;
-            }
-            Refresh();
-        }
-
-        void Refresh()
-        {
-            back.gameObject.SetActive(focus != null);
-            bool empty = (focus?.bins.Count ?? lanes.Count) == 0;
-            status.gameObject.SetActive(failed || empty);
-            status.text = floor == null ? "Choose a floor"
-                : loading ? (focus != null ? "Loading " + focus.root.name : "Loading aisles")
-                : failed ? "Tap to retry"
-                : focus != null ? "No bins in " + focus.root.name : "No aisles on floor " + floor;
-        }
-
-        const string ShapeName = "Shape[Model]";
-
-        // Each model sits under a plain node in the rack's Y-up space, which bins,
-        // pallets and labels are placed in. Inside its prefab, the .blend model
-        // keeps the rotation Unity adds to stand Blender's Z-up model upright.
-        Transform Model(string id, Transform parent, GameObject prefab, MaterialPropertyBlock style = null)
-        {
-            var node = new GameObject(id).transform;
-            node.SetParent(parent, false);
-            var shape = UnityEngine.Object.Instantiate(prefab, node, false);
-            shape.name = ShapeName;
-            foreach (var renderer in shape.GetComponentsInChildren<MeshRenderer>())
-                renderer.sharedMaterial = material;
-            Style(node, style);
-            return node;
-        }
-
-        // Style a model's own shape, not the models placed inside its node.
-        static void Style(Transform node, MaterialPropertyBlock style)
-        {
-            foreach (var renderer in node.Find(ShapeName).GetComponentsInChildren<MeshRenderer>())
-                renderer.SetPropertyBlock(style);
-        }
-
-        Button CloneButton(Button template, string id)
-        {
-            var button = UnityEngine.Object.Instantiate(template, root, false);
-            button.name = id;
-            button.onClick = new Button.ButtonClickedEvent();
-            button.transform.Find("Glow[Image]").GetComponent<Image>().raycastTarget = false;
-            button.gameObject.SetActive(true);
-            return button;
-        }
-
-        RectTransform Marker(Button template, string id, UnityEngine.Events.UnityAction action)
-        {
-            var button = CloneButton(template, id + "[Button]");
-            button.onClick.AddListener(action);
-            var label = button.transform.Find("Label[Text]").GetComponent<TextMeshProUGUI>();
-            label.richText = false;
-            label.text = id;
-            var rect = (RectTransform)button.transform;
-            rect.anchorMin = rect.anchorMax = Vector2.one * .5f;
-            LayoutRebuilder.ForceRebuildLayoutImmediate(label.rectTransform);
-            LayoutRebuilder.ForceRebuildLayoutImmediate(rect);
-            rect.gameObject.SetActive(false);
-            return rect;
-        }
-
-        void AddBinButton(string key)
-        {
-            binButtons.Add(Marker(binButton, key, () => SelectBin(key)));
-            UpdateBin(binButtons.Count - 1);
-        }
-
-        public static void SetBinButtonColor(Transform button, Color color)
-        {
-            button.Find("Rect[Image]").GetComponent<Image>().color = color;
-            button.Find("Label[Text]").GetComponent<TextMeshProUGUI>().color = color * new Color(.50588f, .568f, .64f, 1);
-        }
-
-        public void RefreshBin(string floorId, string aisleId, string key)
-        {
-            if (floor != floorId || focus == null || focus.root.name != aisleId) return;
-            int index = focus.bins.FindIndex(item => item.name == key);
-            if (index >= 0) UpdateBin(index);
-        }
-
-        void UpdateBin(int index)
-        {
-            var bin = focus.bins[index];
-            Color color = AisleRack.BinColor(bin.name);
-            SetBinButtonColor(binButtons[index], color);
-            MarkProblem(focus.root.name, bin.transform);
-
-            // Only the selected position gets a tinted overlay, in its normal
-            // button color. Problems keep their orange mark from MarkProblem.
-            var overlay = bin.transform.Find("Selection[Overlay]");
-            if (bin != selected)
-            {
-                if (overlay) overlay.gameObject.SetActive(false);
-                return;
-            }
-            if (!overlay)
-            {
-                overlay = Model("Selection[Overlay]", bin.transform, selectionPrefab);
-                overlay.localPosition = AisleRack.ProjectionOffset;
-            }
-            projectionStyle.SetColor("_BinTint", color);
-            Style(overlay, projectionStyle);
-            overlay.gameObject.SetActive(true);
-        }
-
-        void ClearBinButtons()
-        {
-            foreach (var rect in binButtons) UnityEngine.Object.Destroy(rect.gameObject);
-            binButtons.Clear();
-        }
-
-        // Keep the actual UI buttons facing the user. Their anchors follow the
-        // world positions even during a flight and under the canvas scaler.
-        void Place(RectTransform rect, Vector3 position, float width, bool show)
-        {
-            var point = viewCamera.WorldToViewportPoint(position);
-            show &= point.z > 0 && point.x > 0 && point.x < 1 && point.y > 0 && point.y < 1;
-            if (rect.gameObject.activeSelf != show) rect.gameObject.SetActive(show);
-            if (!show) return;
-            var size = root.rect.size;
-            rect.anchoredPosition = Vector2.Scale((Vector2)point - Vector2.one * .5f, size);
-            float available = width * size.y / (2 * viewCamera.orthographicSize);
-            rect.localScale = Vector3.one * Mathf.Min(1.12f, available / Mathf.Max(1, rect.rect.width));
-        }
-
-        void PlaceButtons()
-        {
-            foreach (var lane in lanes)
-                Place(lane.button, lane.root.TransformPoint(new Vector3(0,
-                        AisleRack.Top(AisleRack.Rows) + AisleRack.SignGap, lane.OverviewLength / 2)),
-                    AisleRack.Spacing * .84f, focus == null && !Flying);
-            for (int i = 0; i < binButtons.Count; i++)
-            {
-                var bin = focus.bins[i];
-                Place(binButtons[i], bin.transform.TransformPoint(AisleRack.BinLabel), AisleRack.LabelWidth,
-                    (!changingAisle || !Flying) && (!framingBin || bin == selected));
-            }
-            back.gameObject.SetActive(focus != null && !Blocked);
-        }
-
-        // Backend calls this when it is destroyed.
-        public void Dispose()
-        {
-            disposed = true;
-            if (mode3D) mode3D.onValueChanged.RemoveListener(SetMode);
-            if (material) UnityEngine.Object.Destroy(material);
-            ReleaseModels();
-        }
-
-        struct CameraView
-        {
-            public Vector3 target;
-            public Quaternion rotation;
-            public float distance, size;
-        }
-
-        CameraView current, origin;
-        float duration, elapsed;
-        bool pendingOpen, framingBin, changingAisle;
-        bool Flying => duration > 0f;
-
-        void Fly(float seconds, bool aisleChange)
-        {
-            origin = current;
-            changingAisle = aisleChange;
-            elapsed = 0;
-            duration = seconds;
-        }
-
-        void StopFlight()
-        {
-            duration = 0;
-            pendingOpen = framingBin = changingAisle = false;
-        }
-
-        CameraView Destination()
-        {
-            float aspect = viewCamera.aspect;
-            if (focus == null)
-            {
-                var rotation = Quaternion.Euler(31, -22, 0);
-                float span = Mathf.Min(LastColumn, (AislesPerPage - 1) * AisleRack.Spacing);
-                return new CameraView
-                {
-                    target = new Vector3(pan.x, 3.3f, 0) + rotation * Vector3.up * pan.y,
-                    rotation = rotation,
-                    distance = 40,
-                    size = Mathf.Max(7.4f, (span * .5f + 2.2f) / aspect) / zoom
-                };
-            }
-
-            // Turn to face the same rack the user picked on the floor.
-            var bank = focus.FirstBank;
-            var view = new CameraView
-            {
-                target = bank.TransformPoint(new Vector3(pan.x, 2.72f + pan.y, 0)),
-                rotation = bank.rotation * Quaternion.Euler(12, -4, 0),
-                distance = AisleRack.CameraDistance,
-                size = Mathf.Max(3.36f, (AisleRack.RackWidth / 2 + .35f) / aspect) / zoom
-            };
-            if (pendingOpen || framingBin)
-            {
-                // Leave the selected bin visible above the existing details sheet.
-                view.size = Mathf.Max(2.7f, 1.25f / aspect);
-                view.target = selected.transform.position + view.rotation * Vector3.down * (.77f * view.size + .31f);
-            }
-            return view;
-        }
-
-        void MoveCamera()
-        {
-            if (framingBin && !widget.activeInHierarchy)
-            {
-                framingBin = false;
-                Fly(.42f, false);
-            }
-            current = Destination();
-            if (Flying)
-            {
-                elapsed += Time.unscaledDeltaTime;
-                float t = Mathf.SmoothStep(0, 1, elapsed / duration);
-                current.size = Mathf.Lerp(origin.size, current.size, t);
-                // Line up with the destination early, while still above the racks.
-                // Travel the same path in reverse when leaving the aisle.
-                if (changingAisle)
-                {
-                    var start = origin.rotation.eulerAngles;
-                    var end = current.rotation.eulerAngles;
-                    float turn = focus == null ? t * t : 1 - (1 - t) * (1 - t);
-                    float approach = focus == null ? t * t * t : 1 - (1 - t) * (1 - t) * (1 - t);
-                    float pitch = Mathf.LerpAngle(start.x, end.x, t) + 20 * Mathf.Sin(t * Mathf.PI);
-                    current.rotation = Quaternion.Euler(pitch, Mathf.LerpAngle(start.y, end.y, turn), 0);
-                    current.target = Vector3.Lerp(origin.target, current.target, approach);
-                    current.distance = Mathf.Lerp(origin.distance, current.distance, approach);
-                }
-                else current.target = Vector3.Lerp(origin.target, current.target, t);
-            }
-            if (material) material.SetFloat(FocusAmount, Mathf.InverseLerp(28, 10, current.distance));
-            viewCamera.orthographicSize = current.size;
-            viewCamera.transform.SetPositionAndRotation(
-                current.target + current.rotation * Vector3.back * current.distance, current.rotation);
-
-            if (!Flying || elapsed < duration) return;
-            duration = 0;
-            changingAisle = false;
-            if (pendingOpen)
-            {
-                pendingOpen = false;
-                framingBin = true;
-                if (!Blocked && Is3D) BinSelected?.Invoke(floor, focus.root.name, selected.name);
-            }
-        }
-
-        void Zoom(float factor) => zoom = Mathf.Clamp(zoom * factor, .5f, 3.5f);
-
-        // Backend calls this every frame from its LateUpdate. Nothing runs while
-        // Camera[Event] is off, as in 2D, and any touch or flight is dropped.
-        public void LateTick()
-        {
-            if (Gone || !root.gameObject.activeInHierarchy)
-            {
-                if (active)
-                {
-                    active = false;
-                    pointers.Clear();
-                    StopFlight();
-                }
-                return;
-            }
-            active = true;
-            var keyboard = UnityEngine.InputSystem.Keyboard.current;
-            if (!Blocked && keyboard != null)
-            {
-                if (keyboard.escapeKey.wasPressedThisFrame) ReturnToFloor();
-                if (!Flying)
-                {
-                    float x = (keyboard.rightArrowKey.isPressed || keyboard.dKey.isPressed ? 1 : 0)
-                            - (keyboard.leftArrowKey.isPressed || keyboard.aKey.isPressed ? 1 : 0);
-                    float y = (keyboard.upArrowKey.isPressed || keyboard.wKey.isPressed ? 1 : 0)
-                            - (keyboard.downArrowKey.isPressed || keyboard.sKey.isPressed ? 1 : 0);
-                    pan += new Vector2(x, y) * (viewCamera.orthographicSize * Time.unscaledDeltaTime);
-                }
-            }
-
-            float end = focus?.Length ?? LastColumn;
-            float margin = focus != null ? AisleRack.RackWidth / 2 : 3;
-            pan.x = Mathf.Clamp(pan.x, -margin, end + margin);
-            float verticalRange = focus != null ? 2.4f : 4f;
-            pan.y = Mathf.Clamp(pan.y, -verticalRange, verticalRange + (focus?.Rise ?? 0));
-            float preload = focus != null ? 1 : viewCamera.orthographicSize * viewCamera.aspect * .6f;
-            if (!loading && !failed && !Blocked && (focus?.more ?? moreAisles) && pan.x >= end - preload)
-                LoadPage().Forget();
-            RefreshOverviews();
-            MoveCamera();
-            PlaceButtons();
-        }
-
-        public void OnPointerDown(PointerEventData e)
-        {
-            if (Blocked || Flying || e.button != PointerEventData.InputButton.Left) return;
-            if (pointers.Count == 0) dragged = false;
-            pointers[e.pointerId] = e.position;
-            if (pointers.Count > 1) dragged = true;
-        }
-
-        public void OnPointerUp(PointerEventData e) => pointers.Remove(e.pointerId);
-        public void OnEndDrag(PointerEventData e) => pointers.Remove(e.pointerId);
-
-        public void OnDrag(PointerEventData e)
-        {
-            if (Blocked || Flying || e.button != PointerEventData.InputButton.Left) return;
-            // A drag can also start on one of the floating child buttons.
-            if (!pointers.TryGetValue(e.pointerId, out Vector2 old))
-                pointers[e.pointerId] = old = e.pressPosition;
-            dragged = true;
-            if (pointers.Count == 1)
-                pan -= (e.position - old) * (2f * viewCamera.orthographicSize / viewCamera.pixelHeight);
-            else
-            {
-                foreach (var touch in pointers)
-                {
-                    if (touch.Key == e.pointerId) continue;
-                    float before = Vector2.Distance(touch.Value, old);
-                    if (before > 1) Zoom(Vector2.Distance(touch.Value, e.position) / before);
-                    break;
-                }
-            }
-            pointers[e.pointerId] = e.position;
-        }
-
-        public void OnScroll(PointerEventData e)
-        {
-            if (Blocked || Flying) return;
-            Zoom(Mathf.Exp(Mathf.Clamp(e.scrollDelta.y, -3, 3) * .15f));
-            pan.x += e.scrollDelta.x * .65f;
-        }
-
-        int Pick(Vector2 position)
-        {
-            Ray ray = viewCamera.ScreenPointToRay(position);
-            int hit = -1;
-            float nearest = float.PositiveInfinity;
-            for (int i = 0; i < (focus?.bins.Count ?? lanes.Count); i++)
-            {
-                var frame = focus?.FirstBank ?? lanes[i].root;
-                var local = new Ray(frame.InverseTransformPoint(ray.origin), frame.InverseTransformDirection(ray.direction));
-                var bounds = focus != null
-                    ? new Bounds(frame.InverseTransformPoint(focus.bins[i].position), AisleRack.BinSize)
-                    : AisleRack.AisleBounds;
-                if (focus == null)
-                {
-                    var extra = new Vector3(0, 0, lanes[i].OverviewLength);
-                    bounds.center += .5f * extra;
-                    bounds.Expand(extra);
-                }
-                if (bounds.IntersectRay(local, out float distance) && distance < nearest)
-                {
-                    hit = i;
-                    nearest = distance;
-                }
-            }
-            return hit;
-        }
-
-        public void OnPointerClick(PointerEventData e)
-        {
-            if (dragged || Blocked || Flying || e.button != PointerEventData.InputButton.Left) return;
-            if (failed && ((focus?.bins.Count ?? lanes.Count) == 0 || RectTransformUtility.RectangleContainsScreenPoint(
-                status.rectTransform, e.position, e.pressEventCamera)))
-            {
-                LoadPage().Forget();
-                return;
-            }
-            int hit = Pick(e.position);
-            if (hit < 0) return;
-            if (focus != null) SelectBin(focus.bins[hit].name);
-            else FocusAisle(lanes[hit].root.name);
+            break;
         }
     }
 
