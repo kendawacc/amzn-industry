@@ -50,7 +50,7 @@ public class ScrollView : MonoBehaviour, IBeginDragHandler, IEndDragHandler
     private Transform Template;
     private CancellationToken Destroyed;
  
-    private List<object> Keys
+    public List<object> Keys
     = new List<object>();
     private HashSet<object> Known
     = new HashSet<object>();
